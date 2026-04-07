@@ -67,7 +67,7 @@ Real-time threat detection with live metrics, event stream, and threat correlati
 - **Live Log Stream** — Real-time log ingestion with threat highlighting
 - **Detected Threats Table** — Severity, type, MITRE ATT&CK mapping, details
 
-![Live Threat Dashboard](img/dashboard_live_threats.jpeg)
+![Live Threat Dashboard](img/dashboard_live_threats.png)
 *LogSentinel Pro monitoring 100+ threat events with real-time detection*
 
 ---
@@ -79,7 +79,7 @@ Secure administrative interface with license management and command center:
 - **Admin Command Center** — Generate OMG, patch counts, stats, audit logs
 - **Security Notice** — Unauthorized access logging and prevention
 
-![Admin Console](img/admin_console.jpeg)
+![Admin Console](img/admin_console.png)
 *Admin dashboard with license key generation and command center*
 
 ---
@@ -91,7 +91,7 @@ AI-powered threat analysis with real-time incident correlation:
 - **Actionable Alerts** — Block IP, investigate, or mark as false positive
 - **SIEM Integration** — LogSentinel Pro threat tickets auto-created
 
-![Threat Intelligence Bot](img/threat_bot_zeta.jpeg)
+![Threat Intelligence Bot](img/threat_bot_zeta.png)
 *Zeta bot detecting brute force attack (10.0.0.66) with MITRE mapping*
 
 ---
@@ -103,7 +103,7 @@ Full attack chain detection across 7 cyber kill chain phases:
 - **Attack Types** — Port scanning, privilege escalation, data exfiltration
 - **Attack Simulation** — Complete cyber kill chain (all 7 phases)
 
-![Attack Simulation Results](img/attack_simulation.jpeg)
+![Attack Simulation Results](img/attack_simulation.png)
 *LogSentinel Pro detecting and simulating full ransomware attack chain*
 
 ---
