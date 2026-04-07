@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=0,50,100&height=180&section=header&text=LOGSENTINEL%20PRO&fontSize=70&fontColor=ffffff&animation=twinkling&fontAlignY=35&desc=Enterprise%20Log%20Management%20%26%20Security%20Analytics&descAlignY=55&descSize=18" width="100%"/>
-
 <h1>
   <img src="https://readme-typing-svg.herokuapp.com?font=Orbitron&size=30&pause=1000&color=00D2FF&center=true&vCenter=true&width=700&lines=Advanced+Log+Analysis+and+Monitoring;Real-Time+Threat+Detection;Compliance+Reporting+Framework;Enterprise+Security+Operations&descSize=18" alt="Typing SVG" />
 </h1>
