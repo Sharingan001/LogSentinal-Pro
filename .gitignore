@@ -9,12 +9,12 @@ venv_premium/
 env/
 ENV/
 
-# Allowed txt
-!requirements.txt
-!START_HERE.txt
+# Desktop app build
+build/
+dist/
+*.spec
 
 # C++ Build
-build/
 *.o
 *.so
 *.a
@@ -46,6 +46,7 @@ temp_files/
 
 # Reports
 *.txt
+!requirements.txt
 *.pdf
 *.json
 forensics.db

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LogSentinel live</title>
+<style>
+:root { color-scheme: light; --plane:#f9f9f9; --surface:#fff; --ink:#191919; --ink2:#666; --grid:#e7e7e7; --axis:#c2c2c2;
+  --series:#257de0; --critical:#dc3c3d; --high:#f18a59; --medium:#fbb315; --low:#c2c2c2; --good:#0aac23; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --plane:#0b0b0b; --surface:#191919; --ink:#efefef;
+  --ink2:#9c9c9c; --grid:#303030; --axis:#474747; --series:#338ced; --low:#6b6b6b; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--plane); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+header { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline; padding:16px 24px; }
+h1 { font-size:18px; margin:0; } h2 { font-size:14px; margin:0 0 12px; }
+main { display:grid; grid-template-columns:minmax(0,2fr) minmax(260px,1fr); gap:16px; padding:0 24px 24px; }
+section { background:var(--surface); border:1px solid var(--grid); border-radius:8px; padding:16px; min-width:0; }
+.wide { grid-column:1/-1; } .muted { color:var(--ink2); }
+.top { display:flex; flex-wrap:wrap; gap:16px 48px; align-items:flex-end; }
+.hero { font-size:56px; font-weight:600; line-height:1; } .value { font-size:24px; font-weight:600; }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; background:var(--low); flex:none; }
+.CRITICAL { background:var(--critical); border-radius:2px; } .HIGH { background:var(--high); }
+.MEDIUM { background:var(--medium); } .on { background:var(--good); } .off { background:var(--critical); }
+#problem { background:var(--surface); border:1px solid var(--critical); border-radius:8px; margin:0 24px 16px; padding:10px 16px; }
+#chart { position:relative; } svg { display:block; width:100%; height:150px; overflow:visible; }
+svg text { fill:var(--ink2); font-size:11px; font-variant-numeric:tabular-nums; }
+#tip { position:absolute; top:0; pointer-events:none; background:var(--surface); border:1px solid var(--axis); border-radius:6px;
+  padding:6px 10px; font-size:12px; white-space:nowrap; }
+.scroll { overflow:auto; max-height:420px; }
+table { width:100%; border-collapse:collapse; } th { text-align:left; font-weight:500; color:var(--ink2); position:sticky; top:0; background:var(--surface); }
+th,td { padding:6px 12px 6px 0; border-bottom:1px solid var(--grid); vertical-align:top; }
+td.num,th.num { text-align:right; font-variant-numeric:tabular-nums; } td.nowrap { white-space:nowrap; }
+td.detail { word-break:break-word; min-width:200px; }
+.bar { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:12px; } .bar h2 { margin:0; }
+select { font:inherit; color:inherit; background:var(--surface); border:1px solid var(--axis); border-radius:6px; padding:4px 8px; }
+#lines { font:12px/1.6 ui-monospace,Consolas,monospace; max-height:300px; }
+#lines div { display:flex; gap:8px; align-items:baseline; } #lines span:last-child { word-break:break-all; }
+button { font:inherit; font-size:12px; color:inherit; background:var(--surface); border:1px solid var(--axis); border-radius:6px; padding:3px 10px; cursor:pointer; white-space:nowrap; }
+button:hover { border-color:var(--ink2); } button:disabled { opacity:.5; cursor:default; }
+button.danger { background:var(--critical); border-color:var(--critical); color:#fff; }
+dialog { background:var(--surface); color:var(--ink); border:1px solid var(--axis); border-radius:8px; padding:24px; max-width:440px; }
+dialog::backdrop { background:rgba(0,0,0,.5); } dialog h2 { font-size:16px; } dialog p { margin:0 0 12px; }
+dialog .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; } dialog button { font-size:14px; padding:6px 16px; }
+td.act { text-align:right; width:1%; }
+summary { cursor:pointer; color:var(--ink2); margin-top:8px; }
+@media (max-width:800px) { main { grid-template-columns:minmax(0,1fr); padding:0 12px 12px; } header { padding:12px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>LogSentinel live</h1>
+  <span role="status"><span id="light" class="dot"></span><span id="status">Connecting</span></span>
+  <span id="sources" class="muted"></span>
+</header>
+<div id="problem" role="alert" hidden></div>
+<main>
+  <section class="wide top">
+    <div><div class="muted">Risk, last 15 minutes</div><div class="hero" id="score">0</div>
+      <div><span id="levelDot" class="dot"></span><span id="level">LOW</span></div></div>
+    <div><div class="muted">Critical alerts</div><div class="value" id="critical">0</div></div>
+    <div><div class="muted">High alerts</div><div class="value" id="high">0</div></div>
+    <div><div class="muted">Attackers this session</div><div class="value" id="attackerCount">0</div></div>
+    <div><div class="muted">Log lines read</div><div class="value" id="received">0</div></div>
+  </section>
+  <section>
+    <h2>Log lines per 5 seconds</h2>
+    <div id="chart"><svg id="svg" role="img" aria-label="Log lines per 5 seconds over the last 5 minutes"></svg><div id="tip" hidden></div></div>
+    <details id="rateDetails"><summary>Show as table</summary><div class="scroll"><table><thead><tr><th>Time</th><th class="num">Lines</th><th class="num">With threats</th></tr></thead><tbody id="rateRows"></tbody></table></div></details>
+  </section>
+  <section><h2>Top attackers this session</h2>
+    <table><thead><tr><th>Address</th><th class="num">Detections</th><th></th></tr></thead><tbody id="attackers"></tbody></table>
+    <p id="blockNote" class="muted" hidden></p></section>
+  <section class="wide" id="blockedBox" hidden><h2>Blocked on this computer</h2>
+    <table><thead><tr><th>Address</th><th>Since</th><th></th></tr></thead><tbody id="blocked"></tbody></table></section>
+  <section class="wide">
+    <div class="bar"><h2>Alerts</h2><label>Show <select id="filter"><option value="">all severities</option>
+      <option value="CRITICAL">critical only</option><option value="CRITICAL HIGH">critical and high</option></select></label></div>
+    <div class="scroll"><table><thead><tr><th>Last seen</th><th>Severity</th><th>Threat</th><th>Address</th><th>Server</th><th class="num">Times</th><th>MITRE</th><th>Log line</th><th></th></tr></thead><tbody id="alerts"></tbody></table></div>
+  </section>
+  <section class="wide"><h2>Incoming logs</h2><div id="lines" class="scroll" tabindex="0"></div></section>
+</main>
+<dialog id="ask" aria-labelledby="askTitle">
+  <h2 id="askTitle"></h2><p id="askText"></p><p id="askExtra"></p><p id="askResult" role="alert"></p>
+  <div class="actions"><button id="askNo" autofocus>Cancel</button><button id="askYes"></button></div>
+</dialog>
+<script>
+// Log text comes from attackers, so it is only ever added with textContent, never as HTML.
+const $ = id => document.getElementById(id), num = n => n.toLocaleString(), drawn = {};
+const clock = t => new Date(t * 1000).toLocaleTimeString();
+const when = t => new Date(t * 1000).toDateString() === new Date().toDateString() ? clock(t) : new Date(t * 1000).toLocaleString();
+function el(tag, cls, ...kids) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; }
+function changed(key, value) { const s = JSON.stringify(value); if (drawn[key] === s) return false; drawn[key] = s; return true; }
+let state = null, hover = null;
+const TOKEN = "{{TOKEN}}";
+
+const isBlocked = ip => state.blocked.some(b => b[0] === ip);
+function blockCell(ip, severity) {
+  const td = el("td", "act");
+  if (!ip || severity === "LOW" || state.block_unavailable) return td;
+  if (isBlocked(ip)) { td.className = "act muted"; td.append("Blocked"); return td; }
+  const b = el("button", "", "Block"); b.dataset.block = ip; b.setAttribute("aria-label", "Block " + ip); td.append(b); return td;
+}
+let pending = null;
+function ask(action, ip) {
+  const block = action === "block", own = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd])/i.test(ip);
+  pending = {action, ip};
+  $("askTitle").textContent = block ? `Block ${ip}?` : `Unblock ${ip}?`;
+  $("askText").textContent = block ? "This computer will refuse all traffic to and from this address until you unblock it. Other servers that send their logs here are not protected."
+    : "This address will be able to connect to this computer again.";
+  $("askExtra").textContent = block && own ? "Careful: this address is inside your own network. It could be your router, and blocking it could cut off your internet." : "";
+  $("askResult").textContent = ""; $("askYes").textContent = block ? "Block" : "Unblock"; $("askYes").className = block ? "danger" : "";
+  $("askYes").hidden = false; $("askYes").disabled = false; $("askNo").textContent = "Cancel"; $("ask").showModal();
+}
+$("askNo").onclick = () => $("ask").close();
+$("askYes").onclick = async () => {
+  $("askYes").disabled = true; $("askResult").textContent = "Working...";
+  let result;
+  try {
+    const reply = await fetch("/api/" + pending.action, {method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({ip: pending.ip})});
+    result = reply.ok ? await reply.json() : {ok: false, message: reply.status === 403 ? "LogSentinel was restarted. Reload this page and try again." : "The request failed."};
+  } catch (e) { result = {ok: false, message: "LogSentinel did not answer. Look at the blocked list before trying again."}; }
+  $("askResult").textContent = result.message; $("askYes").hidden = true; $("askNo").textContent = "Close"; $("askNo").focus();
+};
+document.addEventListener("click", e => { const b = e.target.closest("[data-block],[data-unblock]"); if (b) ask(b.dataset.block ? "block" : "unblock", b.dataset.block || b.dataset.unblock); });
+
+function empty(cols, text) { const td = el("td", "muted", text); td.colSpan = cols; return el("tr", "", td); }
+
+function drawAlerts() {
+  const want = $("filter").value, list = state.alerts.filter(a => !want || want.split(" ").includes(a.severity));
+  if (!changed("alerts", [want, list, state.blocked, state.block_unavailable])) return;
+  $("alerts").replaceChildren(...(list.length ? list.map(a => el("tr", "",
+    el("td", "nowrap", when(a.last_seen)), el("td", "nowrap", el("span", "dot " + a.severity), a.severity),
+    el("td", "nowrap", a.type.replaceAll("_", " ")), el("td", "nowrap", a.source_ip || "–"), el("td", "", a.hostname || "–"),
+    el("td", "num", num(a.count)), el("td", "nowrap", a.mitre), el("td", "detail", a.line), blockCell(a.source_ip, a.severity))) : [empty(9, "No alerts yet.")]));
+}
+
+function drawChart() {
+  const w = $("svg").clientWidth, h = 150, left = 40, bottom = 20, rate = state.rate, ns = "http://www.w3.org/2000/svg";
+  const peak = Math.max(4, ...rate.map(r => r[1])), unit = 10 ** Math.floor(Math.log10(peak));
+  const top = Math.ceil([1, 2, 4, 5, 10].find(k => k * unit >= peak) * unit), y = v => (h - bottom) * (1 - v / top) , slot = (w - left) / rate.length;
+  const add = (tag, attrs, text) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; $("svg").append(e); };
+  $("svg").replaceChildren();
+  for (const v of [0, top / 2, top]) {
+    add("line", {x1: left, x2: w, y1: y(v), y2: y(v), stroke: v ? "var(--grid)" : "var(--axis)"});
+    add("text", {x: left - 8, y: y(v) + 4, "text-anchor": "end"}, num(v));
+  }
+  rate.forEach((r, i) => { if (!r[1]) return;
+    const bw = Math.max(1, Math.min(24, slot - 2)), x = left + i * slot + (slot - bw) / 2, t = y(r[1]), b = y(0), c = Math.min(4, bw / 2, b - t);
+    add("path", {d: `M${x},${b}V${t + c}Q${x},${t} ${x + c},${t}H${x + bw - c}Q${x + bw},${t} ${x + bw},${t + c}V${b}Z`, fill: "var(--series)", opacity: hover === null || hover === i ? 1 : .5}); });
+  add("text", {x: left, y: h - 4}, clock(rate[0][0])); add("text", {x: w, y: h - 4, "text-anchor": "end"}, "now");
+  $("tip").hidden = hover === null;
+  if (hover !== null) { const r = rate[hover]; $("tip").textContent = `${clock(r[0])}: ${num(r[1])} lines, ${num(r[2])} with threats`;
+    $("tip").style.left = Math.max(0, Math.min(w - $("tip").offsetWidth, left + hover * slot)) + "px"; }
+  if ($("rateDetails").open) $("rateRows").replaceChildren(...rate.slice().reverse().map(r => el("tr", "", el("td", "", clock(r[0])), el("td", "num", num(r[1])), el("td", "num", num(r[2])))));
+}
+
+function draw() {
+  const s = state;
+  $("score").textContent = s.score; $("level").textContent = s.level; $("levelDot").className = "dot " + (s.score ? s.level : "on");
+  $("critical").textContent = num(s.severity.CRITICAL || 0); $("high").textContent = num(s.severity.HIGH || 0);
+  $("attackerCount").textContent = num(s.attacker_count); $("received").textContent = num(s.received);
+  $("sources").textContent = Object.entries(s.sources).map(([k, v]) => `${k} (${v})`).join(", ");
+  const notes = [s.problem, s.dropped && `${num(s.dropped)} lines were lost because they arrived too fast.`,
+    s.received > 20 && s.unknown_format > s.received / 2 && "Most lines are in an unknown format, so some attacks may be missed."].filter(Boolean);
+  $("problem").hidden = !notes.length; if (changed("notes", notes)) $("problem").textContent = notes.join(" ");
+  $("blockNote").hidden = !s.block_unavailable; $("blockNote").textContent = s.block_unavailable;
+  $("blockedBox").hidden = !s.blocked.length;
+  if (changed("blocked", [s.blocked, s.block_unavailable])) $("blocked").replaceChildren(...s.blocked.map(([ip, since]) => {
+    const td = el("td", "act"); if (!s.block_unavailable) { const b = el("button", "", "Unblock"); b.dataset.unblock = ip; b.setAttribute("aria-label", "Unblock " + ip); td.append(b); }
+    return el("tr", "", el("td", "", ip), el("td", "", when(since)), td); }));
+  if (changed("attackers", [s.attackers, s.blocked, s.block_unavailable])) $("attackers").replaceChildren(...(s.attackers.length ? s.attackers.map(([ip, n]) => el("tr", "", el("td", "", ip), el("td", "num", num(n)), blockCell(ip))) : [empty(3, "None seen.")]));
+  if (changed("lines", s.lines)) { const box = $("lines"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    box.replaceChildren(...(s.lines.length ? s.lines.map(l => el("div", "", el("span", "dot " + (l.threat ? "CRITICAL" : "")), el("span", "muted", clock(l.time)), el("span", "", (l.threat ? "[threat] " : "") + l.text))) : [el("div", "muted", "Waiting for the first log line.")]));
+    if (atEnd) box.scrollTop = box.scrollHeight; }
+  drawAlerts(); drawChart();
+}
+
+async function tick() {
+  try {
+    const reply = await fetch("/api/state", {signal: AbortSignal.timeout(5000)});
+    if (!reply.ok) throw new Error(reply.status);
+    state = await reply.json(); $("light").className = "dot on"; $("status").textContent = "Live"; draw();
+  } catch (e) { $("light").className = "dot off"; $("status").textContent = "Disconnected. Is the monitor still running?"; console.error(e); }
+  setTimeout(tick, 1000);
+}
+$("filter").onchange = () => state && drawAlerts();
+$("rateDetails").ontoggle = () => state && drawChart();
+$("chart").onpointermove = e => { if (!state) return; const box = $("svg").getBoundingClientRect(), i = Math.floor((e.clientX - box.left - 40) / ((box.width - 40) / state.rate.length));
+  hover = i >= 0 && i < state.rate.length ? i : null; drawChart(); };
+$("chart").onpointerleave = () => { hover = null; if (state) drawChart(); };
+addEventListener("resize", () => state && drawChart());
+tick();
+</script>
+</body>
+</html>

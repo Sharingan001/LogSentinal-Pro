@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Configuration Management System for LogSentinel Pro v3.0
+Configuration Management System for LogSentinel Pro
 Manage detection rules, thresholds, settings, and system configuration
 """
 
@@ -34,6 +34,15 @@ class ConfigurationManager:
         self.custom_iocs = self._load_custom_iocs()
         self.alert_config = self._load_alert_config()
     
+    def reset(self) -> str:
+        """Restore every default. Returns the path of a backup that import_configuration can load."""
+        backup = self.export_configuration(str(self.config_dir / f"backup_{datetime.now():%Y%m%d_%H%M%S}.json"))
+        for file in (self.detection_rules_file, self.thresholds_file, self.settings_file,
+                     self.custom_iocs_file, self.alert_config_file):
+            file.unlink(missing_ok=True)
+        self.__init__(str(self.config_dir))
+        return backup
+
     def _load_detection_rules(self) -> Dict:
         """Load custom detection rules."""
         default_rules = {
@@ -172,17 +181,10 @@ class ConfigurationManager:
                     "node_modules", ".git", "__pycache__"
                 ]
             },
-            "blockchain": {
-                "enabled": True,
-                "difficulty": 4,
-                "auto_record": False,
-                "backup_chain": True
-            },
             "reporting": {
                 "format": "pdf",  # pdf, json, txt
                 "include_charts": True,
                 "executive_summary": True,
-                "compliance_frameworks": ["SOX", "PCI-DSS"],
                 "auto_generate": False
             },
             "integrations": {
@@ -380,6 +382,10 @@ class ConfigurationManager:
             return True
         return False
     
+    def ip_watchlist(self) -> Dict[str, Dict]:
+        """IPs the user added under Custom IOCs, with their severity."""
+        return {ip: d.get("metadata", {}) for ip, d in self.custom_iocs.get("ips", {}).items() if d.get("active", True)}
+
     def add_custom_ioc(self, ioc_type: str, indicator: str, metadata: Dict):
         """Add custom IOC."""
         if ioc_type in self.custom_iocs:

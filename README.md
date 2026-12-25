@@ -1,499 +1,154 @@
-<div align="center">
+# LogSentinel Pro
 
-<h1>
-  <img src="https://readme-typing-svg.herokuapp.com?font=Orbitron&size=30&pause=1000&color=00D2FF&center=true&vCenter=true&width=700&lines=Advanced+Log+Analysis+and+Monitoring;Real-Time+Threat+Detection;Compliance+Reporting+Framework;Enterprise+Security+Operations&descSize=18" alt="Typing SVG" />
-</h1>
+Finds signs of attacks in log files, and watches logs live with a dashboard, alerts and an optional Block button.
+It runs on your own computer. No cloud and no account.
 
-[![Python](https://img.shields.io/badge/Python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Security](https://img.shields.io/badge/Security-Enterprise-FF0000?style=for-the-badge&logo=shield&logoColor=white)](https://github.com)
-[![Compliance](https://img.shields.io/badge/Compliance-SOC2_HIPAA_PCI_DSS-00ff9d?style=for-the-badge&logo=checkmark&logoColor=black)](https://github.com)
-[![Real-Time](https://img.shields.io/badge/Real_Time-Live_Monitoring-FFD700?style=for-the-badge&logo=lightning&logoColor=black)](https://github.com)
-[![Analytics](https://img.shields.io/badge/Analytics-ML_Powered-9D00FF?style=for-the-badge&logo=chart&logoColor=white)](https://github.com)
-[![Status](https://img.shields.io/badge/Status-Production_Ready-00ff9d?style=for-the-badge)](https://github.com)
-[![License](https://img.shields.io/badge/License-Proprietary-FF6B00?style=for-the-badge)](LICENSE)
+It is a small tool for learning, home labs and single machines. It is not a replacement for a SIEM, an antivirus or a
+security team, and it has not been reviewed by outside security experts.
 
-<br/>
+![Live dashboard during a simulated attack](img/dashboard.jpg)
+*The live dashboard during the simulated attack that comes with this project.*
 
-**Enterprise-grade log management and security analytics platform designed for real-time threat detection, compliance reporting, and advanced forensic investigation. Engineered for enterprises, governments, and critical infrastructure operators.**
+## What it can do
 
-<br/>
+- **Scan a log file** and list the threats on screen, as JSON or as a PDF report.
+- **Watch logs live:** files, syslog over the network, and the Windows Event Log.
+- **Send alerts** by Telegram or email when something critical or high happens.
+- **Block an address** in the Windows firewall, after asking you, with an Unblock button.
+- **Check software versions** seen in a log against 15 well-known vulnerabilities (CVEs).
+- **Run as a desktop app** on Windows.
 
-[🚀 Quick Start](#-quick-start) · [📊 Core Features](#-core-features) · [🏗️ Architecture](#%EF%B8%8F-system-architecture) · [🔍 Detection Engines](#-detection-engines) · [🛠️ Tech Stack](#%EF%B8%8F-technical-stack) · [📈 Capabilities](#-system-capabilities)
+## What it detects
 
-</div>
+It uses fixed rules, not machine learning. Each rule is mapped to a MITRE ATT&CK technique.
 
----
+| Found by | Threats |
+|---|---|
+| Counting | Password guessing (5 failed logins in 10 minutes), a login that succeeds after it, port scans (15 ports in 60 seconds), probing a website (20 refused requests in 60 seconds) |
+| Text in the log | SQL injection, cross-site scripting, path traversal, command injection, Log4Shell, reverse shells, command-and-control traffic, data theft, deleted logs, setuid changes, scanner tools |
+| Windows events | Failed and suspicious logins, new accounts, new administrators, locked accounts, new services, cleared logs, malware found by Microsoft Defender, Defender turned off |
+| Your own list | IP addresses that you add under `settings` |
 
-## 🎯 Problem Statement & Objectives
+**Log formats:** syslog (classic, ISO and RFC 5424 timestamps), Apache and nginx access logs, and one JSON object per
+line. Other formats only get the text rules, and the program tells you so.
 
-### 🚨 The Challenge
-**Security logs are often ignored, missed, or overwhelming.** Organizations collect massive volumes of log data but lack the intelligence to detect actual threats in real-time. This leads to:
-- **Missed security incidents** due to alert fatigue
-- **Delayed incident response** from manual log analysis
-- **Compliance failures** from inadequate audit trails
-- **Wasted resources** parsing through noise
+## Install
 
-### 💡 Our Solution
-LogSentinel Pro solves this by automatically **detecting anomalies in logs** through:
-- ✅ **Real-time log ingestion** from multiple sources
-- ✅ **Intelligent anomaly detection** (ML + heuristics)
-- ✅ **Automatic alert distribution** (Email, SMTP, SendGrid, Telegram)
-- ✅ **Compliance reporting** (SOC2, HIPAA, PCI-DSS, GDPR)
-- ✅ **Forensic investigation tools** with attack timelines
-
-### 👥 Target Users
-- **Security Administrators** — Real-time threat detection
-- **Security Operations Centers (SOC)** — Enterprise monitoring
-- **Compliance Officers** — Automated compliance reporting
-- **Incident Response Teams** — Forensic investigation
-
----
-
-## 🎯 Enterprise Security Intelligence Platform
-
-LogSentinel Pro is a **next-generation security operations framework** — not just a log parser. It features advanced anomaly detection via machine learning, multi-protocol alert distribution (Email/SMTP/SendGrid/Telegram), global threat intelligence correlation, comprehensive compliance frameworks (SOC2, HIPAA, PCI-DSS, GDPR), and military-grade PDF forensic reporting with integrated attack simulation capabilities.
-
-**Built with 💙 for Enterprise Security — Deployed in Production Since April 6, 2026 · 1:00 PM**
-
----
-
-## 📸 Screenshots & Live Demo
-
-Real-time threat detection with live metrics, event stream, and threat correlation:
-- **Threat Level Visualization** — Live threat score (0-100)
-- **Event Metrics** — Parsed events, threats detected, severity breakdown
-- **Live Log Stream** — Real-time log ingestion with threat highlighting
-- **Detected Threats Table** — Severity, type, MITRE ATT&CK mapping, details
-
-![Live Threat Dashboard](img/dashboard_live_threats.png)
-*LogSentinel Pro monitoring 100+ threat events with real-time detection*
-
----
-
-### 🔐 Admin Console & Authentication
-Secure administrative interface with license management and command center:
-- **Authentication** — Role-based access control (Admin authentication required)
-- **License Management** — Generate, track, and manage sensor licenses
-- **Admin Command Center** — Generate OMG, patch counts, stats, audit logs
-- **Security Notice** — Unauthorized access logging and prevention
-
-![Admin Console](img/admin_console.png)
-*Admin dashboard with license key generation and command center*
-
----
-
-### 🤖 Threat Intelligence Bot (Zeta)
-AI-powered threat analysis with real-time incident correlation:
-- **Telemetry Analysis** — Failed login attempts, brute force detection
-- **Incident Correlation** — MITRE ATT&CK framework mapping (T1110.001, T1548.003)
-- **Actionable Alerts** — Block IP, investigate, or mark as false positive
-- **SIEM Integration** — LogSentinel Pro threat tickets auto-created
-
-![Threat Intelligence Bot](img/threat_bot_zeta.png)
-*Zeta bot detecting brute force attack (10.0.0.66) with MITRE mapping*
-
----
-
-### ⚡ Attack Simulation & Live Monitoring
-Full attack chain detection across 7 cyber kill chain phases:
-- **183 Critical Threats Detected** — High-severity events across network
-- **Top Attackers** — IP-based threat actor tracking
-- **Attack Types** — Port scanning, privilege escalation, data exfiltration
-- **Attack Simulation** — Complete cyber kill chain (all 7 phases)
-
-![Attack Simulation Results](img/attack_simulation.png)
-*LogSentinel Pro detecting and simulating full ransomware attack chain*
-
----
-
-## ✨ Core Features (MVP)
-
-### Phase 1: Foundation (24-Hour MVP)
-- ✅ **Log Ingestion** — Accept logs from syslog, files, APIs
-- ✅ **Real-Time Alerting** — Detect and notify on anomalies
-- ✅ **Multi-Channel Distribution** — Email, SMTP, SendGrid, Telegram
-
-### Phase 2: Advanced Features (Production)
-- 🧠 **ML Anomaly Detection** — Behavioral analysis & pattern recognition
-- 📊 **Compliance Reporting** — SOC2, HIPAA, PCI-DSS, GDPR
-- 🔍 **Forensic Investigation** — Attack timelines & evidence collection
-- 🌐 **Global Threat Intelligence** — MITRE ATT&CK mapping & CVE correlation
-
----
-
-## ✨ Key Capabilities
-
-<table>
-<tr>
-<td width="33%" align="center">
-
-### 🔴 Real-Time Detection
-5-second analysis cycles with sub-100ms alert generation. Advanced heuristic + ML-based threat correlation engine
-
-</td>
-<td width="33%" align="center">
-
-### 📡 Multi-Channel Alerting
-Native integrations: Email, SMTP, SendGrid, Telegram. Customizable alert routing and escalation policies
-
-</td>
-<td width="33%" align="center">
-
-### 🧠 ML-Powered Analytics
-Anomaly detection, behavioral analysis, and predictive threat scoring using proprietary algorithms
-
-</td>
-</tr>
-</table>
-
----
-
-## 🏗️ System Architecture & Workflows
-
-### Complete Data Flow Architecture
-
-*Universal log processing pipeline: 7+ log sources → Smart router → 6 specialized detection pipelines → ML ensemble → MITRE tagger → Blockchain anchor → SOAR response → Unified dashboard*
-
----
-
-### Threat Detection Pipeline
-
-```mermaid
-sequenceDiagram
-    participant Log as Log Event
-    participant Parser as Parser
-    participant DB as Database
-    participant HD as Heuristic Detection
-    participant ML as ML Anomaly
-    participant CVE as CVE Analyzer
-    participant ATK as Threat Recognizer
-    participant NIDS as NIDS Engine
-    participant Score as Scorer
-    participant Alert as Alert Manager
-
-    Log->>Parser: Raw text (any format)
-    Parser->>Parser: Auto-detect & parse
-    Parser->>DB: Normalize & store
-    
-    par Parallel Detection
-        HD->>HD: Pattern matching
-        ML->>ML: Behavioral analysis
-        CVE->>CVE: CVE correlation
-        ATK->>ATK: MITRE ATT&CK map
-        NIDS->>NIDS: Traffic analysis
-    end
-    
-    HD->>Score: Risk score 0-100
-    ML->>Score: Anomaly probability
-    CVE->>Score: Vuln severity
-    ATK->>Score: Threat actor ID
-    NIDS->>Score: Network risk
-    
-    Score->>Score: Aggregate & weight
-    Score->>Alert: Final risk score
-    
-    alt Risk > 85 CRITICAL
-        Alert->>Alert: CRITICAL
-    else Risk 60-85 HIGH
-        Alert->>Alert: HIGH
-    else Risk 40-60 MEDIUM
-        Alert->>Alert: MEDIUM
-    else Risk < 40 LOW
-        Alert->>Alert: LOW
-    end
-```
-
----
-
-### Alert Routing & Response Workflow
-
-```mermaid
-flowchart TD
-    A["Threat Detected<br/>Risk Score Calculated"] --> B{Risk Level?}
-    
-    B -->|CRITICAL 85-100| D["CRITICAL THREAT"]
-    B -->|HIGH 60-85| E["HIGH THREAT"]
-    B -->|MEDIUM 40-60| F["MEDIUM THREAT"]
-    B -->|LOW 0-40| G["INFO EVENT"]
-    
-    D --> D1["SendGrid Email"]
-    D --> D2["Telegram Alert"]
-    D --> D3["Dashboard Notification"]
-    D --> D4["SOAR Auto-Response"]
-    D -->|Block IP/Revoke Token| D5["Containment"]
-    
-    E --> E1["Email Alert"]
-    E --> E2["Dashboard Alert"]
-    
-    F --> F1["Dashboard Only"]
-    
-    G --> G1["Log Storage"]
-    
-    D1 --> H["Live Dashboard<br/>Real-Time Updates"]
-    D2 --> H
-    D3 --> H
-    D4 --> H
-    E1 --> H
-    E2 --> H
-    F1 --> H
-    G1 --> I["Generate Reports"]
-    
-    H --> I
-    I --> J["MITRE ATT&CK Timeline"]
-    J --> K["Blockchain Anchor"]
-    K --> L["Incident Closed"]
-    
-    style D fill:#FF3838,stroke:#c0392b,color:#fff
-    style E fill:#FFD700,stroke:#ff8f00,color:#000
-    style F fill:#FFC700,stroke:#ff6f00,color:#000
-    style G fill:#00ff9d,stroke:#00cc7d,color:#000
-    style D5 fill:#FF0000,stroke:#990000,color:#fff
-```
-
----
-
-### Real-Time Monitoring Loop
-
-```mermaid
-flowchart TD
-    A["Start"] --> B["Idle"]
-    B --> C["Timer: Every 5s"]
-    C --> D["Scanning: Ingest logs"]
-    D --> E["Parsing: Normalize & enrich"]
-    E --> F["Detection: Run engines"]
-    F --> G["Correlation: Analyze"]
-    G --> H["Analysis: ML scoring"]
-    H --> I["Scoring: Aggregate signals"]
-    I --> J{Risk Exceeded?}
-    
-    J -->|No| K["Logging: Store SQLite"]
-    J -->|Yes| L["MITRE: Tag ATT&CK"]
-    
-    K --> B
-    L --> M["BlockChain: Anchor"]
-    M --> N["Alert: Trigger pipeline"]
-    N --> O["Dispatch: Route channels"]
-    O --> P["Dashboard: WebSocket"]
-    P --> Q["Reporting: Generate"]
-    Q --> R["Archive: Long-term"]
-    R --> B
-    
-    style A fill:#00ff9d,stroke:#00cc7d,color:#000
-    style J fill:#FFD700,stroke:#ff8f00,color:#000
-    style L fill:#FF3838,stroke:#c0392b,color:#fff
-    style P fill:#00D2FF,stroke:#0099cc,color:#000
-    style R fill:#9D00FF,stroke:#7a0080,color:#fff
-```
-
----
-
-### Log Processing Workflow
-
-```mermaid
-graph TB
-    subgraph INPUT["Input Stage"]
-        I1["Syslog Server"]
-        I2["REST API/Webhook"]
-        I3["File Monitor"]
-        I4["Network Tap"]
-    end
-    
-    subgraph PROCESS["Processing Stage"]
-        P1["Log Parser"]
-        P2["Data Normalizer"]
-        P3["Enrichment Engine"]
-        P4["Field Extractor"]
-    end
-    
-    subgraph DETECT["Detection Stage"]
-        D1["Heuristics"]
-        D2["ML Anomalies"]
-        D3["CVE Database"]
-        D4["MITRE Mapping"]
-        D5["NIDS Rules"]
-    end
-    
-    subgraph RESPOND["Response Stage"]
-        R1["Alert Manager"]
-        R2["Email Channel"]
-        R3["Telegram Channel"]
-        R4["Dashboard Stream"]
-    end
-    
-    subgraph OUTPUT["Output Stage"]
-        O1["SQLite Database"]
-        O2["Live Dashboard"]
-        O3["PDF Reports"]
-        O4["SIEM Feed"]
-    end
-    
-    I1 --> P1
-    I2 --> P1
-    I3 --> P1
-    I4 --> P1
-    
-    P1 --> P2
-    P2 --> P3
-    P3 --> P4
-    
-    P4 --> O1
-    P4 --> D1
-    P4 --> D2
-    P4 --> D3
-    P4 --> D4
-    P4 --> D5
-    
-    D1 --> R1
-    D2 --> R1
-    D3 --> R1
-    D4 --> R1
-    D5 --> R1
-    
-    R1 --> R2
-    R1 --> R3
-    R1 --> R4
-    
-    O1 --> O2
-    O1 --> O3
-    O1 --> O4
-    
-    R2 --> O2
-    R3 --> O2
-    R4 --> O2
-    
-    style INPUT fill:#00D2FF,stroke:#0099cc,color:#000
-    style PROCESS fill:#FFD700,stroke:#ff8f00,color:#000
-    style DETECT fill:#FF3838,stroke:#c0392b,color:#fff
-    style RESPOND fill:#00ff9d,stroke:#00cc7d,color:#000
-    style OUTPUT fill:#9D00FF,stroke:#7a0080,color:#fff
-```
-
----
-
-## 🛠️ Technical Stack
-
-| Component | Technology | Version |
-|-----------|-----------|---------|
-| **Runtime** | Python | 3.9+ |
-| **Core** | Rich | 13.0+ |
-| **Database** | SQLite | 3.35+ |
-| **ML** | NumPy | 1.24+ |
-| **Reporting** | ReportLab | 4.0+ |
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Python 3.9+
-- pip package manager
-- Git
-
-### Installation
+You need Python 3.9 or newer.
 
 ```bash
-# 1. Clone repository
-git clone https://github.com/Sharingan001/DeadCoderSociety.git
-cd LogSentinel-Pro
-
-# 2. Create virtual environment
+git clone https://github.com/Sharingan001/LogSentinal-Pro.git
+cd LogSentinal-Pro
 python -m venv venv
-source venv/bin/activate  # Linux/macOS
-# or
-venv\Scripts\activate     # Windows
-
-# 3. Install dependencies
+source venv/bin/activate      # Linux/macOS
+venv\Scripts\activate         # Windows
 pip install -r requirements.txt
-
-# 4. Configure environment
-cp .env.example .env
-# Edit .env with your API keys
-
-# 5. Initialize database
-python src/engines/config_manager.py --init-db
 ```
 
-### Launch
+## Desktop app (Windows)
+
+![Desktop app](img/desktop_app.png)
+
+Build it once:
+
+```powershell
+pip install pyinstaller
+pyinstaller --onefile --windowed --name LogSentinel --paths src/engines --add-data "src/web;web" src/app.py
+```
+
+Then double-click `dist\LogSentinel.exe`. Windows asks for administrator rights, which login alerts and the Block button
+need. If you answer No, the app still opens without those two. It watches the Windows Event Log until you close its
+window. Start it with `--no-admin` to skip the question.
+
+- The app is not signed, so Windows may show a "Windows protected your PC" warning.
+- For Telegram or email alerts, put your `.env` file next to `LogSentinel.exe`.
+- Without building it, `python src/app.py` opens the same window.
+
+## Command line
 
 ```bash
-# Set encoding on Windows to prevent Unicode errors
-$env:PYTHONIOENCODING="utf-8"
-
-# Run LogSentinel Main App
-python src/cli/logsentinel_main.py
-
-# Run LogSentinel Admin Console
-python src/cli/logsentinel_admin.py
+python src/cli/logsentinel_main.py scan auth.log -v                  # list the threats in a file
+python src/cli/logsentinel_main.py scan auth.log --json > scan.json  # save the result
+python src/cli/logsentinel_main.py report auth.log --output out.pdf  # PDF from a log or a saved scan
+python src/cli/logsentinel_main.py cve auth.log                      # compare software versions with known CVEs
+python src/cli/logsentinel_main.py settings                          # your list of bad addresses, backup, restore
 ```
 
----
+Without a command it opens a prompt where you can type these. On Linux and macOS, `bash logsentinel` is a shortcut.
+`scan` returns exit code 1 when the risk is high or critical.
 
-## 📁 Project Structure
+## Live monitoring
 
-```
-LogSentinel-Pro/
-├── .env.example                      # Sample configuration
-├── src/
-│   ├── cli/                          # Command-line interface
-│   │   ├── logsentinel_main.py       # Main CLI entry
-│   │   └── logsentinel_admin.py      # Admin panel
-│   └── engines/                      # Detection & processing
-│       ├── advanced_detection.py     # Heuristic detection
-│       ├── anomaly_detection_ml.py   # ML-based detection
-│       ├── cve_analyzer.py           # CVE correlation
-│       ├── alert_manager.py          # Alert routing
-│       └── [+ 18 more engines]
-├── requirements.txt                  # Dependencies
-└── README.md                         # This file
+```bash
+python src/cli/logsentinel_main.py live /var/log/auth.log    # follow a file
+python src/cli/logsentinel_main.py live --windows            # watch this Windows PC
+python src/cli/logsentinel_main.py live --udp 5144           # receive syslog from this computer
+python src/cli/logsentinel_main.py live --udp 0.0.0.0:5144   # receive syslog from your network
 ```
 
----
+The dashboard opens at http://127.0.0.1:8765 and only this computer can open it. Syslog over UDP has no password, so
+anyone who can reach the port can send fake lines: allow only your own servers in the firewall. Alerts are kept for
+30 days.
 
-## 📊 Evaluation Criteria Met
+To try it, start `live --udp 5144` and run this in a second terminal. It only sends text, nothing is attacked:
 
-✅ **Innovation** — ML anomaly detection + multi-channel alerting  
-✅ **System Design** — Scalable pipeline architecture  
-✅ **Code Quality** — Modular, well-documented codebase  
-✅ **Completeness** — All MVP features implemented  
-✅ **UX** — Interactive CLI interface  
+```bash
+python tools/simulate_attack.py
+```
 
----
+### Windows logins
 
-## 📦 Deliverables
+Logins and accounts are in the Windows Security log, which only administrators can read. Some Windows editions do not
+record failed logins until you turn that on, once, in a terminal opened with "Run as administrator":
 
-- ✅ Source code (complete & production-ready)
-- ✅ README with setup instructions
-- ✅ Modular engines architecture
-- ✅ Documentation & Setup instructions
+```powershell
+auditpol /set /subcategory:"{0CCE9215-69AE-11D9-BED3-505054503030}" /success:enable /failure:enable
+```
 
----
+### Alerts
 
-## ⏱️ Development Constraints
+Copy `.env.example` to `.env` and fill in what you want to use. Only critical and high threats are sent.
 
-- **Timeline:** 24-hour MVP completion
-- **Focus:** Core features first, advanced features second
-- **Bonus:** Dashboard for real-time monitoring
+- **Telegram:** create a bot with @BotFather and set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Test: `live --test-telegram`.
+- **Email:** set the `SMTP_` values and `ALERT_EMAIL_TO`. At most one email a minute. Test: `live --test-email`.
 
----
+### Blocking an address
 
-## 💡 Bonus Features
+On Windows, as administrator, the dashboard shows a Block button next to each attacker. After you confirm, it adds
+Windows firewall rules named "LogSentinel block ADDRESS" in both directions. They stay until you press Unblock. They
+protect only this computer, not other servers that send their logs here.
 
-- 🎯 **Attack Simulation** — Test detection rules safely
-- 📄 **PDF Reporting** — Enterprise-grade compliance reports
-- 🌐 **Web Dashboard** — Real-time monitoring & analytics
-- 🤖 **Telegram Alerts** — Mobile notifications
-- 📊 **Analytics** — Threat patterns & trends
+## Known limits
 
----
+- Fixed rules miss new or well-hidden attacks, and sometimes flag harmless lines. "No threats" does not prove that a
+  system is safe.
+- The vulnerability list has 15 entries and does not update itself. Use a real vulnerability scanner for decisions.
+- `scan`, `report` and `cve` only open files up to 100 MB in your home folder, `/var/log` or `/tmp`.
+- Only IP addresses from your own list are checked, not domains, hashes or URLs. The other files in the settings
+  folder (detection rules, thresholds, alert channels) are not used yet.
+- Developed and tested on Windows 11 with Python 3.15. It should work on Linux and macOS, but this is not tested.
+- Real Telegram messages, emails, firewall blocks and logins from another computer have not been tested end to end. The
+  automatic tests use stand-ins for them.
 
-<div align="center">
+## Tests
 
-### ⭐ Star this repo if you find it helpful!
+```bash
+python -m unittest discover tests
+```
 
-<br/>
+## Project layout
 
-**Built with 💙 for Enterprise Security Operations**
+```
+src/app.py                Desktop app
+src/cli/                  Command line
+src/engines/detection.py  Log formats and rules
+src/engines/              Live monitor, Windows events, alerts, blocking, PDF, CVE check
+src/web/dashboard.html    Dashboard page
+tools/simulate_attack.py  Sends fake attack lines for a demo
+tests/                    Automatic tests
+```
 
-**April 6, 2026 · 1:00 PM**
+## License
 
-</div>
+No license has been chosen yet. Until there is one, the code is public to read, but others have no general permission
+to reuse it.
