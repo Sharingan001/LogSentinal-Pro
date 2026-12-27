@@ -18,8 +18,9 @@ class AlertQueue:
     RETRY_GAP = 60    # after a failure, so a wrong password is not tried again and again
 
     def __init__(self):
-        load_dotenv(ENV_FILE)
-        self.last_error = ""
+        load_dotenv(ENV_FILE, interpolate=False)  # a password may contain ${...}
+        self._sending = threading.Lock()
+        self.reload()
         self._queue: "queue.Queue[Optional[Dict]]" = queue.Queue(maxsize=1000)
         self._closing = threading.Event()
         self._thread: Optional[threading.Thread] = None
@@ -28,9 +29,22 @@ class AlertQueue:
     def configured(self) -> bool:
         raise NotImplementedError
 
-    def send_alert(self, message: str, title: str = "🚨 LOGSENTINEL ALERT") -> bool:
-        """Send now. On failure, return False and explain in last_error."""
+    def _read_settings(self) -> None:
         raise NotImplementedError
+
+    def _send(self, message: str) -> bool:
+        raise NotImplementedError
+
+    def reload(self) -> None:
+        """Use changed settings. Never in the middle of a message, so an old password cannot go to a new server."""
+        with self._sending:
+            self._read_settings()
+            self.last_error = ""
+
+    def send_alert(self, message: str) -> bool:
+        """Send now. On failure, return False and explain in last_error."""
+        with self._sending:
+            return self._send(message)
 
     def notify(self, alert: Dict) -> None:
         """Queue an alert, so a slow network never delays detection."""
@@ -65,6 +79,8 @@ class AlertQueue:
                 alert = self._queue.get_nowait()
                 waiting += [alert] if alert else []
             closing = self._closing.is_set()
+            if not self.configured:  # turned off meanwhile
+                waiting = []
             sent = not waiting or self.send_alert(self.format(waiting))
             if sent:
                 waiting = []

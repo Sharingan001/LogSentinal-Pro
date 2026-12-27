@@ -7,6 +7,7 @@ import sqlite3
 import threading
 import time
 from collections import Counter, deque
+from contextlib import closing
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple, Union
 
@@ -17,20 +18,21 @@ BUCKET = 5           # seconds per bar in the activity chart
 BUCKETS = 60         # bars kept, so 5 minutes
 REPEAT_WINDOW = 60   # the same threat from the same address within this time is one alert
 RISK_WINDOW = 900    # alerts older than this no longer affect the risk score
-KEEP_DAYS = 30
+KEEP_DAYS = 365
 
 
 class LiveMonitor:
     def __init__(self, db_path: Path, watchlist: Optional[Dict] = None,
-                 on_alert: Optional[Callable[[Dict], None]] = None):
+                 on_alert: Optional[Callable[[Dict], None]] = None, trusted=()):
         self.db_path = str(db_path)
         self.on_alert = on_alert
-        self.analyzer = ThreatAnalyzer(live=True, watchlist=watchlist)
+        self.analyzer = ThreatAnalyzer(live=True, watchlist=watchlist, trusted=trusted)
         self.sources: Dict[str, str] = {}
         self.problem = ""
         self.received = self.dropped = 0
         self.started = time.time()
         self.lines = deque(maxlen=100)
+        self._version = 0  # goes up with every line and changed alert, so the page can ask only for what is new
         self.attackers: Counter = Counter()
         self._open: Dict[tuple, Dict] = {}
         self._rate: Dict[int, List[int]] = {}
@@ -46,7 +48,9 @@ class LiveMonitor:
         db.row_factory = sqlite3.Row
         db.execute("""CREATE TABLE IF NOT EXISTS alerts (
             id INTEGER PRIMARY KEY, type TEXT, severity TEXT, mitre TEXT, match TEXT, source_ip TEXT,
-            hostname TEXT, line TEXT, first_seen REAL, last_seen REAL, count INTEGER)""")
+            hostname TEXT, line TEXT, first_seen REAL, last_seen REAL, count INTEGER, done INTEGER DEFAULT 0)""")
+        if "done" not in [column[1] for column in db.execute("PRAGMA table_info(alerts)")]:  # made by an older version
+            db.execute("ALTER TABLE alerts ADD COLUMN done INTEGER DEFAULT 0")
         db.execute("DELETE FROM alerts WHERE last_seen < ?", (time.time() - KEEP_DAYS * 86400,))
         db.commit()
         rows = db.execute("SELECT * FROM alerts ORDER BY id DESC LIMIT 500").fetchall()
@@ -188,7 +192,7 @@ class LiveMonitor:
                         self.problem = f"Could not process a line: {e!r}"
                 try:
                     db.executemany("INSERT OR REPLACE INTO alerts VALUES (:id,:type,:severity,:mitre,:match,"
-                                   ":source_ip,:hostname,:line,:first_seen,:last_seen,:count)", list(changed.values()))
+                                   ":source_ip,:hostname,:line,:first_seen,:last_seen,:count,:done)", list(changed.values()))
                     db.commit()
                 except sqlite3.Error as e:
                     self.problem = f"Alerts are not being saved: {e}"
@@ -207,13 +211,15 @@ class LiveMonitor:
             return []
         now = time.time()
         self.received += 1
+        self._version += 1
         threats = self.analyzer.process(event)
         bucket = self._rate.setdefault(int(now // BUCKET), [0, 0])
         bucket[0] += 1
         bucket[1] += bool(threats)
         for old in [b for b in self._rate if b < now // BUCKET - BUCKETS]:
             del self._rate[old]
-        self.lines.append({"time": now, "source": source, "text": event["raw"][:500], "threat": bool(threats)})
+        self.lines.append({"time": now, "source": source, "text": event["raw"][:500], "threat": bool(threats),
+                           "version": self._version})
 
         fresh = []
         for threat in threats:
@@ -224,41 +230,68 @@ class LiveMonitor:
             key = (threat["type"], threat["source_ip"] or threat["hostname"],
                    threat["match"] if "finding" in event else "")  # two new accounts are two alerts
             alert = self._open.get(key)
-            if alert and now - alert["last_seen"] < REPEAT_WINDOW:
+            if alert and not alert["done"] and now - alert["last_seen"] < REPEAT_WINDOW:
                 alert["count"] += 1
                 alert["last_seen"] = now
             else:
                 alert = {**threat, "id": self._next_id, "line": event["raw"][:500],
-                         "first_seen": now, "last_seen": now, "count": 1}
+                         "first_seen": now, "last_seen": now, "count": 1, "done": 0}
                 self._next_id += 1
                 if len(self._open) >= 10_000:
                     del self._open[next(iter(self._open))]
                 self._open[key] = alert
                 self.alerts.append(alert)
                 fresh.append(alert)
+            alert["version"] = self._version
             changed[alert["id"]] = alert
         return fresh
+
+    def set_addresses(self, watchlist: Dict, trusted) -> None:
+        with self._lock:
+            self.analyzer.watchlist, self.analyzer.trusted = watchlist, set(trusted)
 
     # -- output ----------------------------------------------------------------
     def has_attacker(self, ip: str) -> bool:
         with self._lock:
-            return ip in self.attackers or any(a["source_ip"] == ip and a["severity"] != "LOW" for a in self.alerts)
+            if ip in self.attackers:
+                return True
+        with closing(sqlite3.connect(self.db_path)) as db:  # also from an old alert on the History screen
+            return db.execute("SELECT 1 FROM alerts WHERE source_ip = ? AND severity != 'LOW'", (ip,)).fetchone() is not None
 
-    def snapshot(self) -> Dict:
-        now = time.time()
+    def set_done(self, ids: List[int], done: bool) -> None:
+        """Mark alerts as handled. They no longer count for the risk; the same threat again makes a new alert."""
+        wanted = set(ids)
         with self._lock:
-            recent = [a for a in self.alerts if now - a["last_seen"] < RISK_WINDOW]
+            self._version += 1
+            for alert in self.alerts:
+                if alert["id"] in wanted:
+                    alert.update(done=int(done), version=self._version)
+        with closing(sqlite3.connect(self.db_path)) as db:
+            db.executemany("UPDATE alerts SET done = ? WHERE id = ?", [(int(done), i) for i in wanted])
+            db.commit()
+
+    def snapshot(self, since: str = "") -> Dict:
+        """What the dashboard shows. With the cursor of an earlier snapshot, only the lines and alerts that changed since then."""
+        now = time.time()
+        started, _, version = since.rpartition(":")
+        try:
+            seen = int(version[:20]) if started == str(self.started) else -1  # another start time: LogSentinel was restarted
+        except ValueError:
+            seen = -1
+        with self._lock:
+            recent = [a for a in self.alerts if now - a["last_seen"] < RISK_WINDOW and not a["done"]]
             score, level = risk(recent)
             current = int(now // BUCKET)
             return {
+                "cursor": f"{self.started}:{self._version}", "partial": seen >= 0,
                 "now": now, "started": self.started, "score": score, "level": level,
                 "received": self.received, "dropped": self.dropped, "problem": self.problem,
                 "unknown_format": self.analyzer.unknown_format,
                 "sources": dict(self.sources),
-                "severity": dict(Counter(a["severity"] for a in recent)),
+                "severity": dict(Counter(a["severity"] for a in self.alerts if not a["done"])),  # open, however old
                 "attackers": self.attackers.most_common(8),
                 "attacker_count": len(self.attackers),
                 "rate": [[b * BUCKET, *self._rate.get(b, (0, 0))] for b in range(current - BUCKETS + 1, current + 1)],
-                "alerts": [dict(a) for a in list(self.alerts)[-200:][::-1]],
-                "lines": list(self.lines),
+                "alerts": [dict(a) for a in list(self.alerts)[-200:][::-1] if a.get("version", 0) > seen],
+                "lines": [line for line in self.lines if line["version"] > seen],
             }

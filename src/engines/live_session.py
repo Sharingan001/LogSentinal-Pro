@@ -5,6 +5,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from ip_blocker import BlockError, IpBlocker
 from live_monitor import LiveMonitor
+from live_settings import LiveSettings
 from smtp_alerter import SmtpAlerter
 from telegram_alerter import TelegramAlerter
 from web_dashboard import serve
@@ -17,10 +18,11 @@ class SessionError(Exception):
 
 
 class LiveSession:
-    def __init__(self, watchlist: Optional[Dict] = None, on_alert: Optional[Callable[[Dict], None]] = None):
+    def __init__(self, config, on_alert: Optional[Callable[[Dict], None]] = None):
         self.telegram, self.email = TelegramAlerter(), SmtpAlerter()
         self._on_alert = on_alert
-        self.monitor = LiveMonitor(DATA_DIR / "alerts.db", watchlist, self._alert)
+        self.monitor = LiveMonitor(DATA_DIR / "alerts.db", config.ip_watchlist(), self._alert, config.trusted_ips())
+        self._settings = LiveSettings(config, self.monitor, self.email, self.telegram)
         self._block_problem = ""
         try:
             self._blocker = IpBlocker(DATA_DIR / "alerts.db")
@@ -40,7 +42,7 @@ class LiveSession:
     def start(self, files: List[str] = (), udp: Optional[Tuple[str, int]] = None, windows: bool = False, port: int = 8765) -> str:
         """Start watching and return the address of the dashboard."""
         try:
-            self._server = serve(self.monitor, port, self._blocker)
+            self._server = serve(self.monitor, port, self._blocker, self._settings)
         except OSError:
             raise SessionError(f"LogSentinel is already running, or another program uses port {port}.")
         try:

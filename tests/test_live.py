@@ -1,6 +1,8 @@
 import json
 import os
+import re
 import socket
+import sqlite3
 import sys
 import tempfile
 import time
@@ -12,6 +14,7 @@ from unittest import mock
 
 ROOT = Path(__file__).parent.parent
 sys.path[:0] = [str(ROOT / "src" / "engines"), str(ROOT / "tools")]
+from detection import PATTERNS, THREAT_INFO  # noqa: E402
 from live_monitor import LiveMonitor  # noqa: E402
 from simulate_attack import attack_lines  # noqa: E402
 from telegram_alerter import TelegramAlerter  # noqa: E402
@@ -57,6 +60,56 @@ class LiveTest(unittest.TestCase):
         state = m.snapshot()
         self.assertEqual((state["level"], state["problem"], state["dropped"]), ("CRITICAL", "", 0))
         self.assertEqual(state["attackers"][0][0], "203.0.113.66")
+
+    def test_updates_only_contain_what_changed(self):
+        m = self.monitor()
+        m._put("x", FAILED)
+        m._put("x", "Apr  6 10:00:00 web1 app: UNION SELECT from 45.9.148.4")
+        self.assertTrue(wait_for(lambda: m.received == 2))
+        full = m.snapshot()
+        self.assertEqual((full["partial"], len(full["lines"]), len(full["alerts"])), (False, 2, 2))
+        nothing = m.snapshot(full["cursor"])
+        self.assertEqual((nothing["partial"], nothing["lines"], nothing["alerts"], nothing["severity"]), (True, [], [], full["severity"]))
+        m._put("x", FAILED)  # the same alert again
+        self.assertTrue(wait_for(lambda: m.received == 3))
+        update = m.snapshot(full["cursor"])
+        self.assertEqual((len(update["lines"]), [(a["type"], a["count"]) for a in update["alerts"]]), (1, [("SSH_FAILED", 2)]))
+        m.set_done([full["alerts"][0]["id"]], True)
+        self.assertEqual([a["done"] for a in m.snapshot(update["cursor"])["alerts"]], [1])
+        for other in ("1.5:0", "x", ":", f"{m.started}:x", f"{m.started}:-5"):  # another start, or nonsense
+            self.assertEqual(len(m.snapshot(other)["alerts"]), 2, other)
+        server = serve(m, 0)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        with urllib.request.urlopen(f"http://127.0.0.1:{server.server_port}/api/state?since={update['cursor']}") as reply:
+            self.assertEqual(len(json.load(reply)["alerts"]), 1)
+
+    def test_done_alerts(self):
+        db = sqlite3.connect(self.dir / "alerts.db")  # made by the previous version
+        db.execute("CREATE TABLE alerts (id INTEGER PRIMARY KEY, type TEXT, severity TEXT, mitre TEXT, match TEXT, source_ip TEXT,"
+                   "hostname TEXT, line TEXT, first_seen REAL, last_seen REAL, count INTEGER)")
+        db.execute("INSERT INTO alerts VALUES (7,'XSS','HIGH','T','m','1.1.1.1','h','l',?,?,1)", (time.time(),) * 2)
+        db.commit()
+        db.close()
+        with mock.patch("time.time", return_value=time.time() + 3600):  # old, but nobody has handled it yet
+            old = LiveMonitor(self.dir / "alerts.db").snapshot()
+        self.assertEqual((old["score"], old["severity"]), (0, {"HIGH": 1}))
+        m, attack = self.monitor(), "Apr  6 10:00:00 web1 app: UNION SELECT from 45.9.148.3"
+        m._put("x", attack)
+        self.assertTrue(wait_for(lambda: len(self.sent) == 1))
+        m.set_done([7, self.sent[0]["id"]], True)
+        self.assertEqual((m.snapshot()["score"], m.snapshot()["severity"]), (0, {}))
+        m._put("x", attack)  # it goes on, so it must be reported again
+        self.assertTrue(wait_for(lambda: len(self.sent) == 2))
+        m.stop()
+        again = LiveMonitor(self.dir / "alerts.db").snapshot()["alerts"]
+        self.assertEqual([(a["type"], a["done"]) for a in again], [("SQL_INJECTION", 0), ("SQL_INJECTION", 1), ("XSS", 1)])
+
+    def test_every_threat_is_explained(self):
+        code = "".join((ROOT / "src" / "engines" / f).read_text(encoding="utf-8") for f in ("detection.py", "windows_events.py"))
+        used = set(PATTERNS) | set(re.findall(r'"([A-Z0-9]+_[A-Z0-9_]+)"', code))
+        self.assertIn("LOG_CLEARED", used)
+        self.assertEqual(used - set(THREAT_INFO), set())
 
     def test_follow_file(self):
         log = self.dir / "auth.log"

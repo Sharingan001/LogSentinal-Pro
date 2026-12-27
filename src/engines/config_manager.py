@@ -220,6 +220,7 @@ class ConfigurationManager:
         """Load custom IOCs (Indicators of Compromise)."""
         default_iocs = {
             "ips": {},
+            "trusted_ips": {},
             "domains": {},
             "hashes": {},
             "urls": {},
@@ -232,7 +233,7 @@ class ConfigurationManager:
         if self.custom_iocs_file.exists():
             try:
                 with open(self.custom_iocs_file, 'r') as f:
-                    return json.load(f)
+                    return {**default_iocs, **json.load(f)}
             except Exception as e:
                 print(f"Error loading custom IOCs: {e}")
         
@@ -386,6 +387,10 @@ class ConfigurationManager:
         """IPs the user added under Custom IOCs, with their severity."""
         return {ip: d.get("metadata", {}) for ip, d in self.custom_iocs.get("ips", {}).items() if d.get("active", True)}
 
+    def trusted_ips(self) -> List[str]:
+        """Addresses whose threats are not reported."""
+        return list(self.custom_iocs.get("trusted_ips", {}))
+
     def add_custom_ioc(self, ioc_type: str, indicator: str, metadata: Dict):
         """Add custom IOC."""
         if ioc_type in self.custom_iocs:
@@ -481,7 +486,7 @@ class ConfigurationManager:
                 self._save_settings(self.settings)
             
             if "custom_iocs" in import_data:
-                self.custom_iocs = import_data["custom_iocs"]
+                self.custom_iocs = {"trusted_ips": {}, **import_data["custom_iocs"]}
                 self._save_custom_iocs(self.custom_iocs)
             
             if "alert_config" in import_data:

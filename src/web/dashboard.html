@@ -5,80 +5,162 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LogSentinel live</title>
 <style>
-:root { color-scheme: light; --plane:#f9f9f9; --surface:#fff; --ink:#191919; --ink2:#666; --grid:#e7e7e7; --axis:#c2c2c2;
+:root { color-scheme: light; --plane:#f5f6f8; --surface:#fff; --raised:#f1f3f6; --ink:#191919; --ink2:#5d6470; --grid:#e4e6ea; --axis:#bfc4cc;
   --series:#257de0; --critical:#dc3c3d; --high:#f18a59; --medium:#fbb315; --low:#c2c2c2; --good:#0aac23; }
-@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --plane:#0b0b0b; --surface:#191919; --ink:#efefef;
-  --ink2:#9c9c9c; --grid:#303030; --axis:#474747; --series:#338ced; --low:#6b6b6b; } }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --plane:#0b0c0e; --surface:#17191c; --raised:#22252a; --ink:#efefef;
+  --ink2:#a0a6b0; --grid:#2b2f35; --axis:#4a505a; --series:#338ced; --low:#6b6b6b; } }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--plane); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
-header { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline; padding:16px 24px; }
+header, main { max-width:1500px; margin:0 auto; }
+header { display:flex; gap:20px; align-items:center; padding:16px 24px; }
 h1 { font-size:18px; margin:0; } h2 { font-size:14px; margin:0 0 12px; }
-main { display:grid; grid-template-columns:minmax(0,2fr) minmax(260px,1fr); gap:16px; padding:0 24px 24px; }
-section { background:var(--surface); border:1px solid var(--grid); border-radius:8px; padding:16px; min-width:0; }
-.wide { grid-column:1/-1; } .muted { color:var(--ink2); }
-.top { display:flex; flex-wrap:wrap; gap:16px 48px; align-items:flex-end; }
-.hero { font-size:56px; font-weight:600; line-height:1; } .value { font-size:24px; font-weight:600; }
+main { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:16px; padding:0 24px 24px; align-items:start; }
+section { background:var(--surface); border:1px solid var(--grid); border-radius:10px; padding:16px; min-width:0; }
+.wide { grid-column:1/-1; } .side { display:grid; gap:16px; } .muted { color:var(--ink2); }
+.top { display:flex; flex-wrap:wrap; gap:16px 40px; align-items:center; border-left:6px solid var(--good); }
+.top[data-level=MEDIUM] { border-left-color:var(--medium); } .top[data-level=HIGH] { border-left-color:var(--high); }
+.top[data-level=CRITICAL] { border-left-color:var(--critical); }
+.headline { flex:1 1 320px; } .headline strong { display:block; font-size:22px; line-height:1.25; }
+.value { font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; }
 .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; background:var(--low); flex:none; }
 .CRITICAL { background:var(--critical); border-radius:2px; } .HIGH { background:var(--high); }
 .MEDIUM { background:var(--medium); } .on { background:var(--good); } .off { background:var(--critical); }
-#problem { background:var(--surface); border:1px solid var(--critical); border-radius:8px; margin:0 24px 16px; padding:10px 16px; }
-#chart { position:relative; } svg { display:block; width:100%; height:150px; overflow:visible; }
+#problem { background:var(--surface); border:1px solid var(--critical); border-radius:10px; padding:10px 16px; }
+.chart { position:relative; } svg { display:block; width:100%; height:150px; overflow:visible; }
 svg text { fill:var(--ink2); font-size:11px; font-variant-numeric:tabular-nums; }
-#tip { position:absolute; top:0; pointer-events:none; background:var(--surface); border:1px solid var(--axis); border-radius:6px;
+.tip { position:absolute; top:0; pointer-events:none; background:var(--surface); border:1px solid var(--axis); border-radius:6px;
   padding:6px 10px; font-size:12px; white-space:nowrap; }
-.scroll { overflow:auto; max-height:420px; }
-table { width:100%; border-collapse:collapse; } th { text-align:left; font-weight:500; color:var(--ink2); position:sticky; top:0; background:var(--surface); }
-th,td { padding:6px 12px 6px 0; border-bottom:1px solid var(--grid); vertical-align:top; }
-td.num,th.num { text-align:right; font-variant-numeric:tabular-nums; } td.nowrap { white-space:nowrap; }
-td.detail { word-break:break-word; min-width:200px; }
-.bar { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:12px; } .bar h2 { margin:0; }
-select { font:inherit; color:inherit; background:var(--surface); border:1px solid var(--axis); border-radius:6px; padding:4px 8px; }
+.scroll { overflow:auto; max-height:520px; }
+table { width:100%; border-collapse:collapse; } th { text-align:left; font-weight:500; color:var(--ink2); position:sticky; top:0; background:var(--surface); white-space:nowrap; }
+th,td { padding:8px 12px 8px 0; border-bottom:1px solid var(--grid); vertical-align:top; }
+td.num,th.num { text-align:right; font-variant-numeric:tabular-nums; } td.nowrap { white-space:nowrap; } td.act { text-align:right; width:1%; }
+tr[data-open] { cursor:pointer; } tr[data-open]:hover { background:var(--raised); }
+td.line { max-width:0; width:45%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink2); }
+.tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; } .tools h2 { margin:0 auto 0 0; }
+input, select, button { font:inherit; color:inherit; background:var(--surface); border:1px solid var(--axis); border-radius:6px; padding:5px 10px; }
+input { min-width:0; width:200px; }
+button { cursor:pointer; white-space:nowrap; } button:hover { border-color:var(--ink2); } button:disabled { opacity:.5; cursor:default; }
+button.danger { background:var(--critical); border-color:var(--critical); color:#fff; }
+button.link { background:none; border:0; padding:0; font-weight:600; text-align:left; }
+:focus-visible { outline:2px solid var(--series); outline-offset:2px; }
+ul { list-style:none; margin:0; padding:0; } li { display:flex; align-items:baseline; padding:4px 0; word-break:break-word; }
 #lines { font:12px/1.6 ui-monospace,Consolas,monospace; max-height:300px; }
 #lines div { display:flex; gap:8px; align-items:baseline; } #lines span:last-child { word-break:break-all; }
-button { font:inherit; font-size:12px; color:inherit; background:var(--surface); border:1px solid var(--axis); border-radius:6px; padding:3px 10px; cursor:pointer; white-space:nowrap; }
-button:hover { border-color:var(--ink2); } button:disabled { opacity:.5; cursor:default; }
-button.danger { background:var(--critical); border-color:var(--critical); color:#fff; }
-dialog { background:var(--surface); color:var(--ink); border:1px solid var(--axis); border-radius:8px; padding:24px; max-width:440px; }
-dialog::backdrop { background:rgba(0,0,0,.5); } dialog h2 { font-size:16px; } dialog p { margin:0 0 12px; }
-dialog .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; } dialog button { font-size:14px; padding:6px 16px; }
-td.act { text-align:right; width:1%; }
+dialog { background:var(--surface); color:var(--ink); border:1px solid var(--axis); border-radius:10px; padding:24px; width:min(440px,calc(100vw - 24px)); }
+dialog::backdrop { background:rgba(0,0,0,.5); } dialog h2 { font-size:17px; } dialog p { margin:0 0 12px; }
+dialog h3 { font-size:13px; margin:16px 0 4px; color:var(--ink2); font-weight:500; }
+dialog .actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:20px; }
+#openHistory { margin-left:auto; } header button + button { margin-left:-12px; }
+#settings { width:min(760px,calc(100vw - 24px)); } #settings section { margin-bottom:16px; background:none; } #settings input, #settings form select { width:100%; }
+#settings h3 { font-size:14px; margin:0 0 4px; color:var(--ink); font-weight:600; display:flex; align-items:center; } #settings h3 span:last-child { margin-left:auto; font-weight:400; color:var(--ink2); }
+.fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px 16px; margin:12px 0; } .fields label { color:var(--ink2); font-size:13px; } .fields label > * { display:block; margin-top:3px; color:var(--ink); font-size:14px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .row input { flex:1 1 180px; } #settings .row select { width:auto; }
+#settings ul { margin:8px 0; } #settings li { border-bottom:1px solid var(--grid); padding:6px 0; align-items:center; gap:8px; } #settings li button { margin-left:auto; } .result { margin:10px 0 0; min-height:1.45em; }
+#history { width:min(1100px,calc(100vw - 24px)); } #history .scroll { max-height:380px; margin-top:16px; } #history label { color:var(--ink2); }
+#history input[type=date] { width:auto; flex:none; margin-left:6px; color:var(--ink); } #legend { display:flex; flex-wrap:wrap; gap:4px 20px; margin:12px 0; }
+#detail { width:min(680px,calc(100vw - 24px)); }
+#detail dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0; } dt { color:var(--ink2); } dd { margin:0; word-break:break-word; }
+#detail pre { font:12px/1.6 ui-monospace,Consolas,monospace; background:var(--raised); border-radius:6px; padding:10px; margin:0; white-space:pre-wrap; word-break:break-all; max-height:180px; overflow:auto; }
 summary { cursor:pointer; color:var(--ink2); margin-top:8px; }
-@media (max-width:800px) { main { grid-template-columns:minmax(0,1fr); padding:0 12px 12px; } header { padding:12px; } }
+@media (max-width:1000px) { main { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:640px) { header { padding:12px; } main { padding:0 12px 12px; } .extra { display:none; } input { flex:1 1 100%; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>LogSentinel live</h1>
+  <h1>LogSentinel</h1>
   <span role="status"><span id="light" class="dot"></span><span id="status">Connecting</span></span>
-  <span id="sources" class="muted"></span>
+  <button id="openHistory">History</button>
+  <button id="openSettings">Settings</button>
 </header>
-<div id="problem" role="alert" hidden></div>
 <main>
-  <section class="wide top">
-    <div><div class="muted">Risk, last 15 minutes</div><div class="hero" id="score">0</div>
-      <div><span id="levelDot" class="dot"></span><span id="level">LOW</span></div></div>
-    <div><div class="muted">Critical alerts</div><div class="value" id="critical">0</div></div>
-    <div><div class="muted">High alerts</div><div class="value" id="high">0</div></div>
+  <div id="problem" class="wide" role="alert" hidden></div>
+  <section class="wide top" id="top">
+    <div class="headline"><strong id="headline">Connecting</strong>
+      <span class="muted">Risk in the last 15 minutes: <span id="score"></span></span></div>
+    <div><div class="muted">Open critical</div><div class="value" id="critical">0</div></div>
+    <div><div class="muted">Open high</div><div class="value" id="high">0</div></div>
     <div><div class="muted">Attackers this session</div><div class="value" id="attackerCount">0</div></div>
     <div><div class="muted">Log lines read</div><div class="value" id="received">0</div></div>
   </section>
   <section>
-    <h2>Log lines per 5 seconds</h2>
-    <div id="chart"><svg id="svg" role="img" aria-label="Log lines per 5 seconds over the last 5 minutes"></svg><div id="tip" hidden></div></div>
-    <details id="rateDetails"><summary>Show as table</summary><div class="scroll"><table><thead><tr><th>Time</th><th class="num">Lines</th><th class="num">With threats</th></tr></thead><tbody id="rateRows"></tbody></table></div></details>
+    <div class="tools"><h2>Alerts <span id="shown" class="muted"></span></h2>
+      <input id="search" type="search" placeholder="Search alerts" aria-label="Search alerts">
+      <select id="severity" aria-label="Severity"><option value="">All severities</option><option value="CRITICAL">Critical only</option>
+        <option value="CRITICAL HIGH">Critical and high</option><option value="CRITICAL HIGH MEDIUM">Medium and up</option></select>
+      <select id="view" aria-label="Status"><option value="open">Open</option><option value="done">Done</option><option value="all">Open and done</option></select>
+      <button id="markAll"></button></div>
+    <div class="scroll"><table><thead><tr><th>Last seen</th><th>Severity</th><th>Threat</th><th>From</th><th class="extra">Server</th><th class="num">Times</th><th class="extra">Log line</th></tr></thead><tbody id="alerts"></tbody></table></div>
   </section>
-  <section><h2>Top attackers this session</h2>
-    <table><thead><tr><th>Address</th><th class="num">Detections</th><th></th></tr></thead><tbody id="attackers"></tbody></table>
-    <p id="blockNote" class="muted" hidden></p></section>
-  <section class="wide" id="blockedBox" hidden><h2>Blocked on this computer</h2>
-    <table><thead><tr><th>Address</th><th>Since</th><th></th></tr></thead><tbody id="blocked"></tbody></table></section>
+  <div class="side">
+    <section><h2>Top attackers this session</h2>
+      <table><thead><tr><th>Address</th><th class="num">Detections</th><th></th></tr></thead><tbody id="attackers"></tbody></table>
+      <p id="blockNote" class="muted" hidden></p></section>
+    <section id="blockedBox" hidden><h2>Blocked on this computer</h2>
+      <table><thead><tr><th>Address</th><th>Since</th><th></th></tr></thead><tbody id="blocked"></tbody></table></section>
+    <section><h2>Watching</h2><ul id="sources"></ul></section>
+  </div>
   <section class="wide">
-    <div class="bar"><h2>Alerts</h2><label>Show <select id="filter"><option value="">all severities</option>
-      <option value="CRITICAL">critical only</option><option value="CRITICAL HIGH">critical and high</option></select></label></div>
-    <div class="scroll"><table><thead><tr><th>Last seen</th><th>Severity</th><th>Threat</th><th>Address</th><th>Server</th><th class="num">Times</th><th>MITRE</th><th>Log line</th><th></th></tr></thead><tbody id="alerts"></tbody></table></div>
+    <h2>Log lines per 5 seconds</h2>
+    <div id="chart" class="chart"><svg role="img" aria-label="Log lines per 5 seconds over the last 5 minutes"></svg><div class="tip" hidden></div></div>
+    <details id="rateDetails"><summary>Show as table</summary><div class="scroll"><table><thead><tr><th>Time</th><th class="num">Lines</th><th class="num">With threats</th></tr></thead><tbody id="rateRows"></tbody></table></div></details>
   </section>
   <section class="wide"><h2>Incoming logs</h2><div id="lines" class="scroll" tabindex="0"></div></section>
 </main>
+<dialog id="history" aria-labelledby="historyTitle">
+  <div class="tools"><h2 id="historyTitle">History</h2>
+    <select id="period" aria-label="Period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="">Own dates</option></select>
+    <label>From<input id="from" type="date"></label><label>To<input id="to" type="date"></label></div>
+  <div class="tools"><input id="pastSearch" type="search" maxlength="300" placeholder="Search old alerts" aria-label="Search old alerts" style="flex:1 1 220px">
+    <select id="pastSeverity" aria-label="Severity"><option value="">All severities</option><option value="CRITICAL">Critical only</option>
+      <option value="CRITICAL HIGH">Critical and high</option><option value="CRITICAL HIGH MEDIUM">Medium and up</option></select>
+    <button id="savePdf">Save as PDF</button></div>
+  <p id="pastNote" role="status"></p>
+  <div id="legend"></div>
+  <div id="pastChart" class="chart"><svg role="img" aria-label="Alerts per day, by severity"></svg><div class="tip" hidden></div></div>
+  <div class="muted">An empty day can also mean that LogSentinel was not running.</div>
+  <details><summary>Show as table</summary><div class="scroll"><table><thead><tr><th>Day</th><th class="num">Critical</th><th class="num">High</th><th class="num">Medium</th><th class="num">Low</th></tr></thead><tbody id="dayRows"></tbody></table></div></details>
+  <div class="scroll"><table><thead><tr><th>Last seen</th><th>Severity</th><th>Threat</th><th>From</th><th class="extra">Server</th><th class="num">Times</th><th class="extra">Log line</th></tr></thead><tbody id="past"></tbody></table></div>
+  <div class="actions"><button id="historyClose">Close</button></div>
+</dialog>
+<dialog id="detail" aria-labelledby="detailTitle">
+  <h2 id="detailTitle"></h2><p id="detailWhat"></p>
+  <h3>What to do</h3><p id="detailTodo"></p>
+  <h3>Facts</h3><dl id="detailFacts"></dl>
+  <h3>Log line</h3><pre id="detailLine" tabindex="0"></pre>
+  <p id="detailError" role="alert"></p>
+  <div class="actions"><button id="detailBlock" class="danger">Block address</button><button id="detailSame">Show all from this address</button>
+    <button id="detailDone"></button><button id="detailClose" autofocus>Close</button></div>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle">Settings</h2>
+  <section><h3>Email alerts <span id="emailOn"></span></h3>
+    <div class="muted">Critical and high threats, at most one email a minute.</div>
+    <form id="emailForm"><div class="fields">
+      <label>Provider <select id="provider"><option value="smtp.gmail.com">Gmail</option><option value="smtp.sendgrid.net">SendGrid</option><option value="">Other</option></select></label>
+      <label>Mail server <input name="host" required></label><label>Port <input name="port" inputmode="numeric" required></label>
+      <label>User name <input name="user" autocomplete="off" required></label>
+      <label>Password <input name="password" type="password" autocomplete="new-password"></label>
+      <label>Send alerts to <input name="to" required></label><label>Sender, if not the user name <input name="from"></label></div>
+      <div class="muted" id="providerHelp"></div>
+      <div class="row" style="margin-top:12px"><button>Save</button><button type="button" data-test="email">Save and send a test</button><button type="button" data-do="email-off">Turn off</button></div></form>
+    <p class="result" role="status"></p></section>
+  <section><h3>Telegram alerts <span id="telegramOn"></span></h3>
+    <div class="muted">1. In Telegram, write /newbot to @BotFather and copy the token. 2. Write any message to your new bot. 3. Press Find my chat.</div>
+    <form id="telegramForm"><div class="fields"><label>Bot token <input name="token" type="password" autocomplete="off"></label>
+      <label>Chat ID <input name="chat" required></label></div><div id="chats" class="row"></div>
+      <div class="row" style="margin-top:12px"><button>Save</button><button type="button" id="findChat">Find my chat</button><button type="button" data-test="telegram">Save and send a test</button><button type="button" data-do="telegram-off">Turn off</button></div></form>
+    <p class="result" role="status"></p></section>
+  <section><h3>Bad addresses</h3><div class="muted">You get an alert each time one of these appears in a log.</div>
+    <ul id="badList"></ul><form id="badForm" class="row"><input name="ip" placeholder="203.0.113.66" aria-label="Bad address" required>
+      <select name="severity" aria-label="Severity"><option value="CRITICAL">Critical</option><option value="HIGH" selected>High</option><option value="MEDIUM">Medium</option></select><button>Add</button></form>
+    <p class="result" role="status"></p></section>
+  <section><h3>Trusted addresses</h3><div class="muted">Threats from these are not reported at all. Use it only for your own scanners or monitoring tools.</div>
+    <ul id="trustedList"></ul><form id="trustedForm" class="row"><input name="ip" placeholder="192.168.1.10" aria-label="Trusted address" required><button>Add</button></form>
+    <p class="result" role="status"></p></section>
+  <div class="muted">Passwords are saved on this computer, not encrypted, in <span id="envFile" style="word-break:break-all"></span></div>
+  <div class="actions"><button id="settingsClose">Close</button></div>
+</dialog>
 <dialog id="ask" aria-labelledby="askTitle">
   <h2 id="askTitle"></h2><p id="askText"></p><p id="askExtra"></p><p id="askResult" role="alert"></p>
   <div class="actions"><button id="askNo" autofocus>Cancel</button><button id="askYes"></button></div>
@@ -88,19 +170,22 @@ summary { cursor:pointer; color:var(--ink2); margin-top:8px; }
 const $ = id => document.getElementById(id), num = n => n.toLocaleString(), drawn = {};
 const clock = t => new Date(t * 1000).toLocaleTimeString();
 const when = t => new Date(t * 1000).toDateString() === new Date().toDateString() ? clock(t) : new Date(t * 1000).toLocaleString();
+const nice = type => { const s = type.replaceAll("_", " ").toLowerCase(); return (s[0].toUpperCase() + s.slice(1)).replace(/\b(ssh|sql|xss|c2|ip)\b/gi, w => w.toUpperCase()); };
 function el(tag, cls, ...kids) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; }
 function changed(key, value) { const s = JSON.stringify(value); if (drawn[key] === s) return false; drawn[key] = s; return true; }
-let state = null, hover = null;
-const TOKEN = "{{TOKEN}}";
+let state = null, past = {days: [], alerts: []}, opened = null, pending = null;
+const TOKEN = "{{TOKEN}}", INFO = {{INFO}};
 
-const isBlocked = ip => state.blocked.some(b => b[0] === ip);
-function blockCell(ip, severity) {
-  const td = el("td", "act");
-  if (!ip || severity === "LOW" || state.block_unavailable) return td;
-  if (isBlocked(ip)) { td.className = "act muted"; td.append("Blocked"); return td; }
-  const b = el("button", "", "Block"); b.dataset.block = ip; b.setAttribute("aria-label", "Block " + ip); td.append(b); return td;
+async function send(action, body) {
+  try {
+    const reply = await fetch("/api/" + action, {method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify(body)});
+    return reply.ok ? await reply.json() : {ok: false, message: reply.status === 403 ? "LogSentinel was restarted. Reload this page and try again." : "The request failed."};
+  } catch (e) { return {ok: false, message: "LogSentinel did not answer. Check that it is still running before you try again."}; }
 }
-let pending = null;
+
+// -- blocking
+const isBlocked = ip => state.blocked.some(b => b[0] === ip);
+const canBlock = a => a.source_ip && a.severity !== "LOW" && !state.block_unavailable && !isBlocked(a.source_ip);
 function ask(action, ip) {
   const block = action === "block", own = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd])/i.test(ip);
   pending = {action, ip};
@@ -114,81 +199,235 @@ function ask(action, ip) {
 $("askNo").onclick = () => $("ask").close();
 $("askYes").onclick = async () => {
   $("askYes").disabled = true; $("askResult").textContent = "Working...";
-  let result;
-  try {
-    const reply = await fetch("/api/" + pending.action, {method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({ip: pending.ip})});
-    result = reply.ok ? await reply.json() : {ok: false, message: reply.status === 403 ? "LogSentinel was restarted. Reload this page and try again." : "The request failed."};
-  } catch (e) { result = {ok: false, message: "LogSentinel did not answer. Look at the blocked list before trying again."}; }
+  const result = await send(pending.action, {ip: pending.ip});
   $("askResult").textContent = result.message; $("askYes").hidden = true; $("askNo").textContent = "Close"; $("askNo").focus();
 };
-document.addEventListener("click", e => { const b = e.target.closest("[data-block],[data-unblock]"); if (b) ask(b.dataset.block ? "block" : "unblock", b.dataset.block || b.dataset.unblock); });
 
-function empty(cols, text) { const td = el("td", "muted", text); td.colSpan = cols; return el("tr", "", td); }
-
-function drawAlerts() {
-  const want = $("filter").value, list = state.alerts.filter(a => !want || want.split(" ").includes(a.severity));
-  if (!changed("alerts", [want, list, state.blocked, state.block_unavailable])) return;
-  $("alerts").replaceChildren(...(list.length ? list.map(a => el("tr", "",
-    el("td", "nowrap", when(a.last_seen)), el("td", "nowrap", el("span", "dot " + a.severity), a.severity),
-    el("td", "nowrap", a.type.replaceAll("_", " ")), el("td", "nowrap", a.source_ip || "–"), el("td", "", a.hostname || "–"),
-    el("td", "num", num(a.count)), el("td", "nowrap", a.mitre), el("td", "detail", a.line), blockCell(a.source_ip, a.severity))) : [empty(9, "No alerts yet.")]));
+// -- alerts
+function shownAlerts() {
+  const severities = $("severity").value, view = $("view").value, words = $("search").value.toLowerCase().split(/\s+/).filter(Boolean);
+  return state.alerts.filter(a => (!severities || severities.split(" ").includes(a.severity)) && (view === "all" || (view === "done") === !!a.done)
+    && words.every(w => `${a.type} ${nice(a.type)} ${a.severity} ${a.source_ip} ${a.hostname} ${a.mitre} ${a.line}`.toLowerCase().includes(w)));
 }
+function alertRow(a) {
+  const row = el("tr", "", el("td", "nowrap", when(a.last_seen)), el("td", "nowrap", el("span", "dot " + a.severity), a.severity),
+    el("td", "", el("button", "link", nice(a.type)), a.done ? el("span", "muted", " (done)") : ""), el("td", "nowrap", a.source_ip || "–"),
+    el("td", "nowrap extra", a.hostname || "–"), el("td", "num", num(a.count)), el("td", "line extra", a.line));
+  row.dataset.open = a.id; return row;
+}
+const findAlert = id => state.alerts.find(a => a.id === id) || past.alerts.find(a => a.id === id);
+function drawAlerts() {
+  const list = shownAlerts(), view = $("view").value;
+  if (!changed("alerts", [view, list])) return;
+  const focused = document.activeElement?.closest?.("#alerts [data-open]")?.dataset.open;  // redrawing must not lose the keyboard position
+  $("shown").textContent = list.length ? `(${num(list.length)})` : "";
+  $("markAll").hidden = !list.length || view === "all"; $("markAll").textContent = view === "done" ? "Reopen these" : "Mark these as done";
+  const none = el("td", "muted", state.alerts.some(a => view === "all" || (view === "done") === !!a.done) ? "No alert matches your search."
+    : view === "done" ? "Nothing is marked as done." : "No open alerts."); none.colSpan = 7;
+  $("alerts").replaceChildren(...(list.length ? list.map(alertRow) : [el("tr", "", none)]));
+  if (focused) document.querySelector(`[data-open="${focused}"] button`)?.focus();
+}
+function drawDetail() {
+  const a = findAlert(opened);
+  if (!a) return $("detail").close();
+  const [what, todo] = INFO[a.type] || ["", "Look at the log line and check whether you expected it."];
+  $("detailTitle").replaceChildren(el("span", "dot " + a.severity), nice(a.type)); $("detailWhat").textContent = what; $("detailTodo").textContent = todo;
+  const facts = {Severity: a.severity, From: a.source_ip || "unknown", Server: a.hostname || "unknown", Matched: a.match, Times: num(a.count),
+    "First seen": new Date(a.first_seen * 1000).toLocaleString(), "Last seen": new Date(a.last_seen * 1000).toLocaleString(), "MITRE ATT&CK": a.mitre};
+  $("detailFacts").replaceChildren(...Object.entries(facts).flatMap(([k, v]) => [el("dt", "", k), el("dd", "", v)]));
+  if (changed("line", a.line)) $("detailLine").textContent = a.line;
+  $("detailBlock").hidden = !canBlock(a); $("detailSame").hidden = !a.source_ip; $("detailDone").textContent = a.done ? "Reopen" : "Mark as done";
+}
+function openDetail(id) { opened = id; $("detailError").textContent = ""; drawDetail(); $("detail").showModal(); }
+async function setDone(ids, done) { const result = await send("done", {ids, done}); await load(); if ($("history").open) await loadPast(); return result; }
+$("detailClose").onclick = () => $("detail").close();
+$("detailDone").onclick = async () => {
+  const result = await setDone([opened], !findAlert(opened).done);
+  if (result.ok) { $("detail").close(); document.querySelector(`#past [data-open="${opened}"] button`)?.focus(); } else $("detailError").textContent = result.message;
+};
+$("detailBlock").onclick = () => { const a = findAlert(opened); $("detail").close(); ask("block", a.source_ip); };
+$("detailSame").onclick = () => { const ip = findAlert(opened).source_ip;
+  if ($("history").open) { $("pastSearch").value = ip; $("pastSeverity").value = ""; $("detail").close(); return loadPast(); }
+  $("search").value = ip; $("severity").value = ""; $("view").value = "all"; $("detail").close(); drawAlerts(); };
+$("markAll").onclick = async () => { const result = await setDone(shownAlerts().map(a => a.id), $("view").value === "open"); if (!result.ok) alert(result.message); };
+for (const id of ["search", "severity", "view"]) $(id).addEventListener("input", () => state && drawAlerts());
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-block],[data-unblock],[data-open]"); if (!b) return;
+  if (b.dataset.open) { if (!String(getSelection())) openDetail(+b.dataset.open); } else ask(b.dataset.block ? "block" : "unblock", b.dataset.block || b.dataset.unblock);
+});
 
-function drawChart() {
-  const w = $("svg").clientWidth, h = 150, left = 40, bottom = 20, rate = state.rate, ns = "http://www.w3.org/2000/svg";
-  const peak = Math.max(4, ...rate.map(r => r[1])), unit = 10 ** Math.floor(Math.log10(peak));
-  const top = Math.ceil([1, 2, 4, 5, 10].find(k => k * unit >= peak) * unit), y = v => (h - bottom) * (1 - v / top) , slot = (w - left) / rate.length;
-  const add = (tag, attrs, text) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; $("svg").append(e); };
-  $("svg").replaceChildren();
+// -- history
+const LEVELS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
+const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayName = (day, form = {day: "numeric", month: "short"}) => new Date(day + "T12:00").toLocaleDateString(undefined, form);
+const pastFilter = () => ({from: $("from").value, to: $("to").value, severity: $("pastSeverity").value, search: $("pastSearch").value});
+let asked = 0, typing;
+function setPeriod() {
+  if (!$("period").value) return;
+  const first = new Date(); $("to").value = isoDay(first); first.setDate(first.getDate() - $("period").value + 1); $("from").value = isoDay(first);
+}
+async function loadPast() {
+  const turn = ++asked, reply = await send("history", pastFilter());
+  if (turn !== asked) return;  // the user already asked for something else
+  past = reply.ok ? reply.history : {days: [], alerts: []}; $("savePdf").disabled = !reply.ok;
+  const totals = LEVELS.map((_, i) => past.days.reduce((sum, d) => sum + d[i + 1], 0)), total = totals.reduce((a, b) => a + b, 0);
+  $("pastNote").textContent = !reply.ok ? reply.message : !total ? "No alerts in this period that match."
+    : `${num(total)} alert${total === 1 ? "" : "s"}.` + (total > past.alerts.length ? ` The list shows the newest ${num(past.alerts.length)}, search or choose fewer days to see the others.` : "");
+  $("legend").replaceChildren(...LEVELS.map((level, i) => el("span", "", el("span", "dot " + level), `${nice(level)} ${num(totals[i])}`)));
+  $("dayRows").replaceChildren(...past.days.slice().reverse().map(d => el("tr", "", el("td", "", d[0]), ...d.slice(1).map(n => el("td", "num", num(n))))));
+  $("past").replaceChildren(...past.alerts.map(alertRow)); drawPast();
+}
+function drawPast() {
+  const every = Math.ceil(past.days.length * 60 / Math.max(60, $("pastChart").clientWidth - 40));
+  bars($("pastChart"), past.days.map(d => d.slice(1)), LEVELS.map(level => `var(--${level.toLowerCase()})`),
+    past.days.map((d, i) => i % every ? "" : dayName(d[0])),
+    i => `${dayName(past.days[i][0], {weekday: "short", day: "numeric", month: "short"})}: ` + (LEVELS.map((level, k) => past.days[i][k + 1] && `${num(past.days[i][k + 1])} ${level.toLowerCase()}`).filter(Boolean).join(", ") || "no alerts"));
+}
+$("openHistory").onclick = () => { if (!$("history").open) $("history").showModal(); setPeriod(); loadPast(); };
+$("historyClose").onclick = () => $("history").close();
+$("period").onchange = () => { setPeriod(); loadPast(); };
+$("from").onchange = $("to").onchange = () => { $("period").value = ""; loadPast(); };
+$("pastSeverity").onchange = loadPast;
+$("pastSearch").oninput = () => { clearTimeout(typing); typing = setTimeout(loadPast, 250); };
+$("savePdf").onclick = async () => {
+  const note = $("pastNote"), before = note.textContent.replace(/ The PDF .*/, ""), wanted = pastFilter(); $("savePdf").disabled = true; note.textContent = "Making the PDF...";
+  try {
+    const reply = await fetch("/api/report", {method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify(wanted)});
+    if (reply.headers.get("Content-Type") !== "application/pdf") throw new Error(reply.ok ? (await reply.json()).message : reply.status === 403 ? "LogSentinel was restarted. Reload this page." : "The request failed.");
+    const link = el("a"); link.href = URL.createObjectURL(await reply.blob()); link.download = `LogSentinel ${wanted.from} to ${wanted.to}.pdf`; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000); note.textContent = `${before} The PDF is in your downloads.`;
+  } catch (e) { note.textContent = `The PDF could not be made. ${e.message}`; }
+  $("savePdf").disabled = false;
+};
+
+// -- settings
+const PROVIDERS = {"smtp.gmail.com": "Gmail needs an app password, not your normal one. Create it at myaccount.google.com/apppasswords.",
+  "smtp.sendgrid.net": "The user name is the word apikey, and the password is your API key. Fill in the sender too."};
+function showProvider() { $("provider").value = $("emailForm").host.value in PROVIDERS ? $("emailForm").host.value : "";
+  $("providerHelp").textContent = PROVIDERS[$("emailForm").host.value] || "Outlook.com does not work here, because Microsoft no longer allows it."; }
+function onOff(id, on) { $(id).replaceChildren(el("span", "dot " + (on ? "on" : "")), on ? "On" : "Off"); }
+function addressList(id, kind, items) {
+  $(id).replaceChildren(...items.map(([ip, severity]) => { const b = el("button", "", "Remove"); b.type = "button"; b.setAttribute("aria-label", "Remove " + ip);
+    b.onclick = () => change(b, {action: "remove-" + kind, ip}); return el("li", "", ip, severity ? el("span", "muted", severity) : "", b); }));
+}
+function fillSettings(s, action) {  // without an action, fill everything; else keep what is being typed in other forms
+  onOff("emailOn", s.email.on); onOff("telegramOn", s.telegram.on); $("envFile").textContent = s.file;
+  addressList("badList", "bad", s.bad); addressList("trustedList", "trusted", s.trusted.map(ip => [ip]));
+  const email = $("emailForm"), telegram = $("telegramForm");
+  if (!action || action === "email-off") { for (const n of ["host", "port", "user", "to", "from"]) email[n].value = s.email[n]; if (!s.email.host) email.host.value = "smtp.gmail.com"; showProvider(); }
+  if (!action || action === "telegram-off") telegram.chat.value = s.telegram.chat;
+  if (!action || action.startsWith("email")) email.password.value = "";
+  if (!action || action.startsWith("telegram")) { telegram.token.value = ""; $("chats").replaceChildren(); }
+  email.password.placeholder = s.email.saved ? "Saved. Leave empty to keep it" : ""; telegram.token.placeholder = s.telegram.saved ? "Saved. Leave empty to keep it" : "";
+}
+async function change(from, body) {
+  const section = from.closest("section"), result = section.querySelector(".result"), buttons = section.querySelectorAll("button");
+  result.textContent = "Working..."; buttons.forEach(b => b.disabled = true);
+  const reply = await send("settings", body);
+  buttons.forEach(b => b.disabled = false); result.textContent = reply.message;
+  if (reply.settings) fillSettings(reply.settings, body.action);
+  return reply;
+}
+$("openSettings").onclick = async () => {
+  try { const reply = await fetch("/api/settings"); if (!reply.ok) throw new Error(reply.status); fillSettings(await reply.json()); }
+  catch (e) { console.error(e); return alert("The settings could not be loaded. Is LogSentinel still running?"); }
+  document.querySelectorAll("#settings .result").forEach(r => r.textContent = ""); $("settings").showModal(); $("settings").scrollTop = 0;
+};
+$("settingsClose").onclick = () => $("settings").close();
+$("provider").onchange = () => { $("emailForm").host.value = $("provider").value; if ($("provider").value) $("emailForm").port.value = "587"; if ($("provider").value === "smtp.sendgrid.net") $("emailForm").user.value = "apikey"; showProvider(); };
+$("emailForm").host.oninput = showProvider;
+for (const [id, action] of [["emailForm", "email"], ["telegramForm", "telegram"], ["badForm", "add-bad"], ["trustedForm", "add-trusted"]])
+  $(id).onsubmit = async e => { e.preventDefault(); const reply = await change(e.target, {action, ...Object.fromEntries(new FormData(e.target))}); if (reply.ok && action.startsWith("add")) e.target.reset(); };
+document.querySelectorAll("#settings [data-test]").forEach(b => b.onclick = async () => {
+  const form = b.closest("form"); if (!form.reportValidity()) return;
+  if ((await change(b, {action: b.dataset.test, ...Object.fromEntries(new FormData(form))})).ok) change(b, {action: b.dataset.test + "-test"});
+});
+document.querySelectorAll("#settings [data-do]").forEach(b => b.onclick = () => change(b, {action: b.dataset.do}));
+$("findChat").onclick = async () => {
+  const reply = await change($("findChat"), {action: "telegram-chats", token: $("telegramForm").token.value});
+  $("chats").replaceChildren(...(reply.chats || []).map(([id, who]) => { const b = el("button", "", `${who} (${id})`); b.type = "button"; b.onclick = () => { $("telegramForm").chat.value = id; }; return b; }));
+};
+
+// -- the rest of the page
+function bars(box, rows, colors, labels, describe) {  // rows: for each bar the height of its parts, from the bottom up
+  const svg = box.querySelector("svg"), tip = box.querySelector(".tip"), w = svg.clientWidth, h = 150, left = 40, bottom = 20, ns = "http://www.w3.org/2000/svg";
+  const sums = rows.map(r => r.reduce((a, b) => a + b, 0)), peak = Math.max(4, ...sums), unit = 10 ** Math.floor(Math.log10(peak));
+  const top = Math.ceil([1, 2, 4, 5, 10].find(k => k * unit >= peak) * unit), y = v => (h - bottom) * (1 - v / top), slot = (w - left) / rows.length;
+  const add = (tag, attrs, text) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; svg.append(e); };
+  svg.replaceChildren(); box.bars = rows.length;
+  if (!(box.hover < rows.length)) box.hover = null;
   for (const v of [0, top / 2, top]) {
     add("line", {x1: left, x2: w, y1: y(v), y2: y(v), stroke: v ? "var(--grid)" : "var(--axis)"});
     add("text", {x: left - 8, y: y(v) + 4, "text-anchor": "end"}, num(v));
   }
-  rate.forEach((r, i) => { if (!r[1]) return;
-    const bw = Math.max(1, Math.min(24, slot - 2)), x = left + i * slot + (slot - bw) / 2, t = y(r[1]), b = y(0), c = Math.min(4, bw / 2, b - t);
-    add("path", {d: `M${x},${b}V${t + c}Q${x},${t} ${x + c},${t}H${x + bw - c}Q${x + bw},${t} ${x + bw},${t + c}V${b}Z`, fill: "var(--series)", opacity: hover === null || hover === i ? 1 : .5}); });
-  add("text", {x: left, y: h - 4}, clock(rate[0][0])); add("text", {x: w, y: h - 4, "text-anchor": "end"}, "now");
-  $("tip").hidden = hover === null;
-  if (hover !== null) { const r = rate[hover]; $("tip").textContent = `${clock(r[0])}: ${num(r[1])} lines, ${num(r[2])} with threats`;
-    $("tip").style.left = Math.max(0, Math.min(w - $("tip").offsetWidth, left + hover * slot)) + "px"; }
+  rows.forEach((parts, i) => {
+    const bw = Math.max(1, Math.min(24, slot - 2)), x = left + i * slot + (slot - bw) / 2; let sum = 0;
+    parts.forEach((n, k) => { if (!n) return;
+      const last = sum + n === sums[i], b = y(sum) - (sum && y(0) - y(n) > 3 ? 2 : 0), t = y(sum += n), c = last ? Math.min(4, bw / 2, b - t) : 0;
+      add("path", {d: `M${x},${b}V${t + c}Q${x},${t} ${x + c},${t}H${x + bw - c}Q${x + bw},${t} ${x + bw},${t + c}V${b}Z`, fill: colors[k], opacity: box.hover === null || box.hover === i ? 1 : .5}); });
+    if (labels[i]) add("text", x + bw / 2 < left + 30 ? {x: left, y: h - 4} : x + bw / 2 > w - 30 ? {x: w, y: h - 4, "text-anchor": "end"} : {x: x + bw / 2, y: h - 4, "text-anchor": "middle"}, labels[i]);
+  });
+  tip.hidden = box.hover === null;
+  if (box.hover !== null) { tip.textContent = describe(box.hover); tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, left + box.hover * slot)) + "px"; }
+}
+function hoverBars(box, draw) {
+  box.hover = null;
+  box.onpointermove = e => { const r = box.querySelector("svg").getBoundingClientRect(), i = Math.floor((e.clientX - r.left - 40) / ((r.width - 40) / box.bars)); box.hover = i >= 0 && i < box.bars ? i : null; draw(); };
+  box.onpointerleave = () => { box.hover = null; draw(); };
+}
+function drawChart() {
+  if (!state) return;
+  const rate = state.rate;
+  bars($("chart"), rate.map(r => [r[1]]), ["var(--series)"], rate.map((r, i) => i ? i === rate.length - 1 ? "now" : "" : clock(r[0])),
+    i => `${clock(rate[i][0])}: ${num(rate[i][1])} lines, ${num(rate[i][2])} with threats`);
   if ($("rateDetails").open) $("rateRows").replaceChildren(...rate.slice().reverse().map(r => el("tr", "", el("td", "", clock(r[0])), el("td", "num", num(r[1])), el("td", "num", num(r[2])))));
 }
+function actionCell(kind, ip) { const b = el("button", "", kind === "block" ? "Block" : "Unblock"); b.dataset[kind] = ip; b.setAttribute("aria-label", `${b.textContent} ${ip}`); return el("td", "act", b); }
 
 function draw() {
-  const s = state;
-  $("score").textContent = s.score; $("level").textContent = s.level; $("levelDot").className = "dot " + (s.score ? s.level : "on");
-  $("critical").textContent = num(s.severity.CRITICAL || 0); $("high").textContent = num(s.severity.HIGH || 0);
+  const s = state, critical = s.severity.CRITICAL || 0, high = s.severity.HIGH || 0, other = (s.severity.MEDIUM || 0) + (s.severity.LOW || 0);
+  const count = (n, kind) => `${num(n)} ${kind} alert${n === 1 ? " needs" : "s need"} attention.`;
+  $("headline").textContent = critical ? count(critical, "critical") : high ? count(high, "high") : other ? "Only minor alerts." : "Nothing needs your attention.";
+  document.title = (critical + high ? `(${critical + high}) ` : "") + "LogSentinel live";
+  $("top").dataset.level = critical ? "CRITICAL" : high ? "HIGH" : s.severity.MEDIUM ? "MEDIUM" : "LOW"; $("score").textContent = `${s.level}, ${s.score}/100`;
+  $("critical").textContent = num(critical); $("high").textContent = num(high);
   $("attackerCount").textContent = num(s.attacker_count); $("received").textContent = num(s.received);
-  $("sources").textContent = Object.entries(s.sources).map(([k, v]) => `${k} (${v})`).join(", ");
+  if (changed("sources", s.sources)) $("sources").replaceChildren(...Object.entries(s.sources).map(([k, v]) => {
+    const good = ["watching", "listening", "receiving"].includes(v); return el("li", "", el("span", "dot " + (good ? "on" : "off")), el("span", "", good ? k : `${k}: ${v}`)); }));
   const notes = [s.problem, s.dropped && `${num(s.dropped)} lines were lost because they arrived too fast.`,
     s.received > 20 && s.unknown_format > s.received / 2 && "Most lines are in an unknown format, so some attacks may be missed."].filter(Boolean);
   $("problem").hidden = !notes.length; if (changed("notes", notes)) $("problem").textContent = notes.join(" ");
   $("blockNote").hidden = !s.block_unavailable; $("blockNote").textContent = s.block_unavailable;
   $("blockedBox").hidden = !s.blocked.length;
-  if (changed("blocked", [s.blocked, s.block_unavailable])) $("blocked").replaceChildren(...s.blocked.map(([ip, since]) => {
-    const td = el("td", "act"); if (!s.block_unavailable) { const b = el("button", "", "Unblock"); b.dataset.unblock = ip; b.setAttribute("aria-label", "Unblock " + ip); td.append(b); }
-    return el("tr", "", el("td", "", ip), el("td", "", when(since)), td); }));
-  if (changed("attackers", [s.attackers, s.blocked, s.block_unavailable])) $("attackers").replaceChildren(...(s.attackers.length ? s.attackers.map(([ip, n]) => el("tr", "", el("td", "", ip), el("td", "num", num(n)), blockCell(ip))) : [empty(3, "None seen.")]));
+  if (changed("blocked", [s.blocked, s.block_unavailable])) $("blocked").replaceChildren(...s.blocked.map(([ip, since]) =>
+    el("tr", "", el("td", "", ip), el("td", "", when(since)), s.block_unavailable ? el("td") : actionCell("unblock", ip))));
+  if (changed("attackers", [s.attackers, s.blocked, s.block_unavailable])) $("attackers").replaceChildren(...(s.attackers.length ? s.attackers.map(([ip, n]) =>
+    el("tr", "", el("td", "", ip), el("td", "num", num(n)), s.block_unavailable ? el("td") : isBlocked(ip) ? el("td", "act muted", "Blocked") : actionCell("block", ip)))
+    : [el("tr", "", el("td", "muted", "None seen."))]));
   if (changed("lines", s.lines)) { const box = $("lines"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     box.replaceChildren(...(s.lines.length ? s.lines.map(l => el("div", "", el("span", "dot " + (l.threat ? "CRITICAL" : "")), el("span", "muted", clock(l.time)), el("span", "", (l.threat ? "[threat] " : "") + l.text))) : [el("div", "muted", "Waiting for the first log line.")]));
     if (atEnd) box.scrollTop = box.scrollHeight; }
-  drawAlerts(); drawChart();
+  drawAlerts(); drawChart(); if ($("detail").open) drawDetail();
 }
 
-async function tick() {
+let loading = Promise.resolve();
+const load = () => loading = loading.then(loadNow);  // one after the other, because each update builds on the one before
+async function loadNow() {
   try {
-    const reply = await fetch("/api/state", {signal: AbortSignal.timeout(5000)});
+    const reply = await fetch("/api/state?since=" + encodeURIComponent(state?.cursor || ""), {signal: AbortSignal.timeout(5000)});
     if (!reply.ok) throw new Error(reply.status);
-    state = await reply.json(); $("light").className = "dot on"; $("status").textContent = "Live"; draw();
-  } catch (e) { $("light").className = "dot off"; $("status").textContent = "Disconnected. Is the monitor still running?"; console.error(e); }
-  setTimeout(tick, 1000);
+    const next = await reply.json();
+    if (next.partial) {  // only what is new: add it to what is shown already
+      const alerts = new Map(state.alerts.map(a => [a.id, a])); for (const a of next.alerts) alerts.set(a.id, a);
+      next.alerts = [...alerts.values()].sort((a, b) => b.id - a.id).slice(0, 200); next.lines = [...state.lines, ...next.lines].slice(-100);
+    }
+    state = next; $("light").className = "dot on"; $("status").textContent = "Live"; draw();
+  } catch (e) { $("light").className = "dot off"; $("status").textContent = "Disconnected. Is LogSentinel still running?"; console.error(e); }
 }
-$("filter").onchange = () => state && drawAlerts();
-$("rateDetails").ontoggle = () => state && drawChart();
-$("chart").onpointermove = e => { if (!state) return; const box = $("svg").getBoundingClientRect(), i = Math.floor((e.clientX - box.left - 40) / ((box.width - 40) / state.rate.length));
-  hover = i >= 0 && i < state.rate.length ? i : null; drawChart(); };
-$("chart").onpointerleave = () => { hover = null; if (state) drawChart(); };
-addEventListener("resize", () => state && drawChart());
+async function tick() { await load(); setTimeout(tick, 1000); }
+$("rateDetails").ontoggle = drawChart;
+hoverBars($("chart"), drawChart); hoverBars($("pastChart"), drawPast);
+addEventListener("resize", () => { drawChart(); if ($("history").open) drawPast(); });
 tick();
 </script>
 </body>

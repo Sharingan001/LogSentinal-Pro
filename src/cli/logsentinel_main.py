@@ -136,7 +136,7 @@ def validate_file(filepath: str) -> Tuple[bool, str]:
 
 def scan_file(path: str) -> Dict:
     """The result that the screen, --json and the PDF report all show."""
-    analyzer = ThreatAnalyzer(watchlist=CONFIG_MANAGER.ip_watchlist())
+    analyzer = ThreatAnalyzer(watchlist=CONFIG_MANAGER.ip_watchlist(), trusted=CONFIG_MANAGER.trusted_ips())
     with open(path, encoding="utf-8", errors="replace") as f:
         for number, line in enumerate(f, 1):
             analyzer.lines = number
@@ -252,7 +252,7 @@ def cmd_live(args):
         else:
             print(text)
 
-    session = LiveSession(CONFIG_MANAGER.ip_watchlist(), show)
+    session = LiveSession(CONFIG_MANAGER, show)
     try:
         url = session.start(args.files, udp, args.windows, args.port)
     except SessionError as e:
@@ -262,8 +262,8 @@ def cmd_live(args):
     success(f"Live dashboard: {url}")
     print("Watching: " + ", ".join([*args.files, *([f"UDP {udp[0]}:{udp[1]}"] if udp else []),
                                    *(["Windows Event Logs"] if args.windows else [])]))
-    print("Telegram alerts: " + ("on" if session.telegram.configured else "off (set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env)"))
-    print("Email alerts: " + (f"on, to {session.email.to}" if session.email.configured else "off (set the SMTP_ values in .env)"))
+    print("Telegram alerts: " + ("on" if session.telegram.configured else "off (see Settings on the dashboard)"))
+    print("Email alerts: " + (f"on, to {session.email.to}" if session.email.configured else "off (see Settings on the dashboard)"))
     print("Press Ctrl+C to stop\n")
     if not args.no_browser:
         webbrowser.open(url)

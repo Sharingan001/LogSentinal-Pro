@@ -9,8 +9,7 @@ from alert_queue import AlertQueue
 
 
 class TelegramAlerter(AlertQueue):
-    def __init__(self):
-        super().__init__()
+    def _read_settings(self) -> None:
         self.bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
         self.chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
@@ -18,12 +17,12 @@ class TelegramAlerter(AlertQueue):
     def configured(self) -> bool:
         return bool(self.bot_token and self.chat_id)
 
-    def send_alert(self, message: str, title: str = "🚨 LOGSENTINEL ALERT") -> bool:
+    def _send(self, message: str) -> bool:
         """Plain text on purpose: log lines often contain characters that break Markdown."""
         if not self.configured:
-            self.last_error = "TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are not set"
+            self.last_error = "Telegram alerts are not set up yet."
             return False
-        body = json.dumps({"chat_id": self.chat_id, "text": f"{title}\n\n{message}"[:4000]}).encode()
+        body = json.dumps({"chat_id": self.chat_id, "text": f"🚨 LOGSENTINEL ALERT\n\n{message}"[:4000]}).encode()
         request = urllib.request.Request(f"https://api.telegram.org/bot{self.bot_token}/sendMessage", body,
                                          {"Content-Type": "application/json"})
         try:

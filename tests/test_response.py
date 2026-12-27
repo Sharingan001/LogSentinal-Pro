@@ -180,6 +180,12 @@ class BlockTest(unittest.TestCase):
         self.assertEqual(json.load(urllib.request.urlopen(url + "/api/state"))["blocked"][0][0], "45.9.148.3")
         self.assertIs(post("/api/unblock", ip), True)
         self.assertEqual(self.rules, [])
+        for bad in ({"ids": 1, "done": True}, {"ids": ["1"], "done": True}, {"ids": [True], "done": True}, {"ids": [1]}):
+            self.assertEqual(post("/api/done", bad), 400, bad)
+        self.assertEqual(post("/api/done", {"ids": [1], "done": True}, **{"X-Token": "wrong"}), 403)
+        self.assertEqual(monitor.snapshot()["level"], "CRITICAL")
+        self.assertIs(post("/api/done", {"ids": [a["id"] for a in monitor.snapshot()["alerts"]], "done": True}), True)
+        self.assertEqual(monitor.snapshot()["score"], 0)
 
 
 if __name__ == "__main__":

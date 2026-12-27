@@ -1,0 +1,65 @@
+# Runs the tests for every change, and builds the Windows app.
+# To publish a version: set VERSION in src/cli/logsentinel_main.py, then push a tag with the same number, such as v4.0.0.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        python: ["3.10", "3.15"]  # the oldest that works and the newest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover tests
+
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+      - name: Check that the tag and the program have the same version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: grep -F "VERSION = \"${GITHUB_REF_NAME#v}\"" src/cli/logsentinel_main.py
+      - run: pip install -r requirements.txt pyinstaller
+      - run: pyinstaller --onefile --windowed --name LogSentinel --paths src/engines --add-data "src/web;web" src/app.py
+      - run: python tools/check_app.py dist/LogSentinel.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LogSentinel
+          path: dist/LogSentinel.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [test, app]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: LogSentinel
+      - run: gh release create "$GITHUB_REF_NAME" LogSentinel.exe --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
